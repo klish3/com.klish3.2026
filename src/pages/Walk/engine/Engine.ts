@@ -37,11 +37,11 @@ import {
 import type { Sheet } from "../sheets";
 import { SHEET_FONTS, paintSheet } from "./drawSheet";
 import { applyGobo, createGround, type Ground, type Uniforms } from "./ground";
-import { clamp, damp, hash1, lerp, smoothstep } from "./math";
+import { clamp, damp, hash1, lerp, smoothstep } from "../../../lib/scene/math";
 import { PaperSheet, type PaperState } from "./Sheet";
-import { fullscreenVertex } from "./shaders/fullscreen";
+import { fullscreenVertex } from "../../../lib/scene/fullscreen";
 import { noiseBakeFragment } from "./shaders/noiseBake";
-import { postFragment } from "./shaders/post";
+import { postFragment } from "../../../lib/scene/post";
 import {
   ROAD_DROP,
   ROAD_FAR,

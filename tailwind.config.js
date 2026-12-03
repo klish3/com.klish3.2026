@@ -4,7 +4,7 @@ import flowbite from "flowbite/plugin";
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: 'class',
+  darkMode: "class",
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -17,9 +17,14 @@ export default {
           from: { opacity: "0", transform: "translateY(0.6rem)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        "map-drive": {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(calc(171 * var(--m)))" },
+        },
       },
       animation: {
         "walk-in": "walk-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "map-drive": "map-drive 26s linear infinite",
       },
     },
     screens: {

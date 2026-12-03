@@ -4,7 +4,6 @@ import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
 import { Flowbite } from "flowbite-react";
 import "./index.css";
 
-
 import { MainLayout } from "./components/MainLayout";
 
 import { Pheonix } from "./pages/Resume/Pheonix";
@@ -16,6 +15,8 @@ import { Scribbles, ScribblePost } from "./pages/Scribbles";
 import { Creator } from "./pages/Creator";
 import { Vibes } from "./pages/Vibes";
 import { WalkRoute } from "./pages/Walk";
+import { SiteMapRoute } from "./pages/SiteMap";
+import { LibraryRoute } from "./pages/Library";
 import LandingPage from "./LandingPage/LandingPage";
 
 const router = createBrowserRouter([
@@ -23,6 +24,16 @@ const router = createBrowserRouter([
     // Full-bleed: deliberately outside MainLayout.
     path: "/walk",
     element: <WalkRoute />,
+  },
+  {
+    // Full-bleed, like the walk.
+    path: "/map",
+    element: <SiteMapRoute />,
+  },
+  {
+    // Full-bleed, like the walk.
+    path: "/library",
+    element: <LibraryRoute />,
   },
   {
     element: (

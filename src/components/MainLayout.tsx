@@ -14,7 +14,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     <div className="min-h-screen bg-stone-50 font-sans text-stone-900 antialiased transition-colors duration-300 selection:bg-stone-900 selection:text-stone-50 dark:bg-stone-950 dark:text-stone-50">
       <div className="mx-auto max-w-6xl px-6 py-10 md:px-12 md:py-16">
         {/* Top bar */}
-        <header className="flex items-center justify-between border-b border-stone-200 pb-8 text-sm tracking-tight dark:border-stone-800">
+        <header className="flex items-center justify-between gap-6 border-b border-stone-200 pb-8 text-sm tracking-tight dark:border-stone-800">
           <Link
             to="/"
             className="font-medium transition-colors hover:text-stone-500"

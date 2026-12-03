@@ -12,7 +12,7 @@ import {
   type Texture,
 } from "three";
 import type { Uniforms } from "./ground";
-import { clamp, hash1, lerp, smoothstep } from "./math";
+import { clamp, hash1, lerp, smoothstep } from "../../../lib/scene/math";
 import { goboChunk } from "./shaders/gobo";
 import { MAX_SHADE_RECTS, groundY } from "./world";
 
