@@ -11,7 +11,17 @@ export default {
     "node_modules/flowbite-react/lib/esm/**/*.js",
   ],
   theme: {
-    extend: {},
+    extend: {
+      keyframes: {
+        "walk-in": {
+          from: { opacity: "0", transform: "translateY(0.6rem)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+      },
+      animation: {
+        "walk-in": "walk-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+      },
+    },
     screens: {
       sm: "640px",
       // => @media (min-width: 640px) { ... }

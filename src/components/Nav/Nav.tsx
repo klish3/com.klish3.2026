@@ -11,6 +11,12 @@ export const Nav = () => {
         Hacks
       </Link> */}
       <Link
+        to="/walk"
+        className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
+      >
+        Walk
+      </Link>
+      <Link
         to="/vibes"
         className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
       >

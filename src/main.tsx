@@ -15,9 +15,15 @@ import { Hacks } from "./pages/Hacks";
 import { Scribbles, ScribblePost } from "./pages/Scribbles";
 import { Creator } from "./pages/Creator";
 import { Vibes } from "./pages/Vibes";
+import { WalkRoute } from "./pages/Walk";
 import LandingPage from "./LandingPage/LandingPage";
 
 const router = createBrowserRouter([
+  {
+    // Full-bleed: deliberately outside MainLayout.
+    path: "/walk",
+    element: <WalkRoute />,
+  },
   {
     element: (
       <Flowbite>
