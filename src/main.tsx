@@ -1,11 +1,20 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+} from "react-router-dom";
 import { Flowbite } from "flowbite-react";
 import "./index.css";
 
-
 import { MainLayout } from "./components/MainLayout";
+import { Root } from "./components/Root";
+import { applyTheme } from "./lib/theme";
+import { StoryShell } from "./story/StoryShell";
+import { chapterForPath } from "./story/chapters";
+import { prefetch } from "./story/loaders";
 
 import { Pheonix } from "./pages/Resume/Pheonix";
 import { ComingSoon } from "./pages/ComingSoon";
@@ -15,61 +24,56 @@ import { Hacks } from "./pages/Hacks";
 import { Scribbles, ScribblePost } from "./pages/Scribbles";
 import { Creator } from "./pages/Creator";
 import { Vibes } from "./pages/Vibes";
-import LandingPage from "./LandingPage/LandingPage";
+import { WalkRoute } from "./pages/Walk";
+import { SiteMapRoute } from "./pages/SiteMap";
+import { LibraryRoute } from "./pages/Library";
 
 const router = createBrowserRouter([
   {
-    element: (
-      <Flowbite>
-        <MainLayout>
-          <Outlet />
-        </MainLayout>
-      </Flowbite>
-    ),
+    element: <Root />,
     children: [
       {
-        path: "/",
-        element: <LandingPage />,
+        // The story: three full-bleed chapters, deliberately outside MainLayout.
+        element: <StoryShell />,
+        children: [
+          { path: "/", element: <LibraryRoute /> },
+          { path: "/walk", element: <WalkRoute /> },
+          { path: "/map", element: <SiteMapRoute /> },
+        ],
       },
       {
-        path: "/k",
-        element: <Pheonix />,
+        path: "/library",
+        element: <Navigate to="/" replace />,
       },
       {
-        path: "/l",
-        element: <ComingSoon />,
-      },
-      {
-        path: "/i",
-        element: <TimeLineKli />,
-      },
-      {
-        path: "/s",
-        element: <Landing />,
-      },
-      {
-        path: "/hacks",
-        element: <Hacks />,
-      },
-      {
-        path: "/scribbles",
-        element: <Scribbles />,
-      },
-      {
-        path: "/scribbles/:slug",
-        element: <ScribblePost />,
-      },
-      {
-        path: "/creator",
-        element: <Creator />,
-      },
-      {
-        path: "/vibes",
-        element: <Vibes />,
+        element: (
+          <Flowbite>
+            <MainLayout>
+              <Outlet />
+            </MainLayout>
+          </Flowbite>
+        ),
+        children: [
+          { path: "/k", element: <Pheonix /> },
+          { path: "/l", element: <ComingSoon /> },
+          { path: "/i", element: <TimeLineKli /> },
+          { path: "/s", element: <Landing /> },
+          { path: "/hacks", element: <Hacks /> },
+          { path: "/scribbles", element: <Scribbles /> },
+          { path: "/scribbles/:slug", element: <ScribblePost /> },
+          { path: "/creator", element: <Creator /> },
+          { path: "/vibes", element: <Vibes /> },
+        ],
       },
     ],
   },
 ]);
+
+// Before the first render: the right theme, and the opening chapter's scene
+// already on its way.
+applyTheme();
+const opening = chapterForPath(window.location.pathname);
+if (opening) prefetch(opening.id);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
