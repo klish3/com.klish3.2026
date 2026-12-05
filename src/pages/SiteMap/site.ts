@@ -1,3 +1,5 @@
+import type { ChapterId } from "../../story/chapters";
+
 /** The plot is drawn in metres: x runs east, y runs south, z is height. */
 export const SHEET = { w: 180, d: 120 } as const;
 
@@ -48,6 +50,13 @@ export interface Section {
   parts: ReadonlyArray<Part>;
   /** Where the numbered tag floats: x, y and height. */
   tag: readonly [number, number, number];
+  /** For a section that is also a chapter of the story: the way back in. */
+  chapter?: {
+    id: ChapterId;
+    /** Shown once the chapter has been finished, as in "Read". */
+    mark: string;
+    again: string;
+  };
 }
 
 const arcadePosts: ReadonlyArray<Part> = [38, 53, 68, 83, 98, 113].map(
@@ -90,7 +99,8 @@ export const SECTIONS: ReadonlyArray<Section> = [
     title: "Walk",
     kind: "Arcade",
     route: "/walk",
-    blurb: "A 3D walk along a pavement, past ten sheets of career highlights.",
+    blurb: "Chapter two: a walk along a pavement, past ten sheets of work.",
+    chapter: { id: "journey", mark: "Walked", again: "Walk it again" },
     parts: [
       { x: 34, y: 86, w: 84, d: 0.9, h: 4, material: "brick" },
       ...arcadePosts,
@@ -104,7 +114,9 @@ export const SECTIONS: ReadonlyArray<Section> = [
     title: "Scribbles",
     kind: "Library",
     route: "/scribbles",
-    blurb: "Writing on technology, leadership and front-end engineering.",
+    blurb:
+      "Writing on technology, leadership and front-end engineering. Chapter one flew through these as books; here they are as a list.",
+    chapter: { id: "mind", mark: "Read", again: "Fly through the books again" },
     parts: [
       {
         x: 66,

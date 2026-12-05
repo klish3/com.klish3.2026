@@ -1,8 +1,9 @@
 import { Suspense, lazy } from "react";
+import { loadLibrary } from "../../story/loaders";
 
 // The library brings three.js with it, so it is fetched only when visited.
 const LazyLibrary = lazy(() =>
-  import("./Library").then((module) => ({ default: module.Library })),
+  loadLibrary().then((module) => ({ default: module.Library })),
 );
 
 export const LibraryRoute = () => (

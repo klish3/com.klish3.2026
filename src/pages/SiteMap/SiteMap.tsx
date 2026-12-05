@@ -11,6 +11,12 @@ import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import { ThemeToggle } from "../../components/ThemeToggle";
+import { ChapterProgress } from "../../story/ChapterProgress";
+import { useStory } from "../../story/StoryContext";
+import { StoryLink } from "../../story/StoryLink";
+import { CHAPTERS } from "../../story/chapters";
+import { COPY } from "../../story/copy";
+import { hasFinished } from "../../story/seen";
 import { Scene } from "./Scene";
 import {
   FIRST_HOUR,
@@ -32,6 +38,8 @@ const LABEL = `${MONO} text-[11px] uppercase tracking-[0.16em]`;
 const SPIN_PER_PIXEL = 0.3;
 const DRAG_THRESHOLD = 4;
 const INTRO_MS = 1500;
+/** A little longer when arriving through the story, so the card can be read. */
+const STORY_INTRO_MS = 2100;
 
 const prefersReducedMotion = (): boolean =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -61,6 +69,15 @@ export const SiteMap = () => {
   const drag = useRef<Drag | null>(null);
   const swallowClick = useRef(false);
   const introDone = useRef(false);
+  const { markReady, revealed, viaStory } = useStory();
+  // Which chapters were read through, for the marks beside their sections.
+  const [finished] = useState(() =>
+    SECTIONS.map((item) =>
+      item.chapter ? hasFinished(item.chapter.id) : false,
+    ),
+  );
+
+  useEffect(() => markReady("map"), [markReady]);
 
   useEffect(() => {
     const observer = new MutationObserver(() => setDark(isDark()));
@@ -80,15 +97,19 @@ export const SiteMap = () => {
     };
   }, []);
 
-  // The page opens as a flat drawing, then stands up by itself once.
+  // The page opens as a flat drawing, then stands up by itself once, timed
+  // from when the story's veil lifts.
   useEffect(() => {
-    if (introDone.current || reduced) return;
-    const timer = window.setTimeout(() => {
-      introDone.current = true;
-      setTilted(true);
-    }, INTRO_MS);
+    if (introDone.current || reduced || !revealed) return;
+    const timer = window.setTimeout(
+      () => {
+        introDone.current = true;
+        setTilted(true);
+      },
+      viaStory ? STORY_INTRO_MS : INTRO_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [reduced]);
+  }, [reduced, revealed, viaStory]);
 
   useEffect(() => {
     motion.setTilted(tilted);
@@ -208,15 +229,19 @@ export const SiteMap = () => {
         "--u": "calc(var(--u1) * var(--k))",
       })}
     >
-      <h1 className="sr-only">A site plan of this website</h1>
-
       <header className="absolute inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-[var(--line)] px-4 md:gap-6 md:px-8">
-        <Link to="/" className="text-sm font-medium md:text-base">
+        <Link
+          to="/"
+          className="whitespace-nowrap text-sm font-medium md:text-base"
+        >
           Tawanda Kanyangarara
         </Link>
-        <span className={`${LABEL} hidden text-[var(--mute)] md:inline`}>
+        <span
+          className={`${LABEL} hidden whitespace-nowrap text-[var(--mute)] 2xl:inline`}
+        >
           Site plan, 1:500
         </span>
+        <ChapterProgress current="map" className="hidden lg:block" />
 
         <div
           role="radiogroup"
@@ -264,16 +289,56 @@ export const SiteMap = () => {
           </output>
         </label>
 
+        <Link
+          to="/s"
+          className={`${LABEL} hidden whitespace-nowrap text-[var(--mute)] hover:text-[var(--ink)] md:inline`}
+        >
+          <span className="hidden xl:inline">Skip to the </span>CV
+        </Link>
+
         <span className="[&_button:hover]:bg-[var(--line)] [&_button]:text-[var(--mute)]">
           <ThemeToggle />
         </span>
       </header>
 
+      <section
+        aria-labelledby="epilogue-title"
+        inert={open}
+        className={`absolute inset-x-3 top-20 z-20 border border-[var(--line)] bg-[var(--sheet)] p-5 shadow-xl transition-opacity duration-500 lg:inset-x-auto lg:right-8 lg:top-24 lg:w-80 lg:p-6 ${
+          open ? "pointer-events-none !opacity-0" : ""
+        }`}
+        // Recedes as the plan stands up into a model.
+        style={{ opacity: "calc(1 - var(--k) * 0.35)" }}
+      >
+        <p className={`${LABEL} text-[var(--accent)]`}>
+          {COPY.epilogue.kicker}
+        </p>
+        <h1
+          id="epilogue-title"
+          data-chapter-heading
+          tabIndex={-1}
+          className="mt-3 text-2xl font-medium leading-tight tracking-tight outline-none lg:text-3xl"
+        >
+          {COPY.epilogue.title}
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-[var(--mute)] lg:text-base">
+          {viaStory ? COPY.epilogue.viaStory : COPY.epilogue.direct}
+        </p>
+        <StoryLink
+          to="mind"
+          className={`${LABEL} mt-4 inline-block border-b border-[var(--ink)] pb-0.5 hover:opacity-75`}
+        >
+          {COPY.startAgain}
+        </StoryLink>
+      </section>
+
       <div
         aria-hidden="true"
-        className={`absolute inset-x-0 bottom-0 top-16 animate-walk-in touch-pan-y select-none [perspective:4200px] ${
-          tilted ? (turning ? "cursor-grabbing" : "cursor-grab") : ""
-        }`}
+        className={`absolute inset-x-0 bottom-0 top-16 touch-pan-y select-none [perspective:4200px] motion-reduce:animate-none ${
+          revealed
+            ? "animate-map-arrive"
+            : "opacity-0 motion-reduce:opacity-100"
+        } ${tilted ? (turning ? "cursor-grabbing" : "cursor-grab") : ""}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
@@ -321,6 +386,11 @@ export const SiteMap = () => {
             >
               <span className={`${LABEL} opacity-70`}>{item.number}</span>
               <span className="text-sm font-medium">{item.title}</span>
+              {item.chapter && finished[index] && (
+                <span className={`${LABEL} text-[var(--accent)]`}>
+                  {item.chapter.mark}
+                </span>
+              )}
               <span
                 className={`${LABEL} ml-auto hidden text-[var(--mute)] lg:inline`}
               >
@@ -385,13 +455,32 @@ export const SiteMap = () => {
           {section.blurb}
         </p>
         <p className={`${LABEL} mt-4 text-[var(--mute)]`}>{section.route}</p>
+        {section.chapter &&
+          CHAPTERS[section.chapter.id].path !== section.route && (
+            <StoryLink
+              to={section.chapter.id}
+              className={`${LABEL} mt-3 inline-block border-b border-[var(--ink)] pb-0.5 hover:opacity-75`}
+            >
+              {section.chapter.again}
+            </StoryLink>
+          )}
         <div className="mt-5 flex items-center gap-2">
-          <Link
-            to={section.route}
-            className={`${LABEL} mr-auto bg-[var(--ink)] px-4 py-3 text-[var(--paper)] transition-opacity hover:opacity-85`}
-          >
-            Open {section.title}
-          </Link>
+          {section.chapter &&
+          CHAPTERS[section.chapter.id].path === section.route ? (
+            <StoryLink
+              to={section.chapter.id}
+              className={`${LABEL} mr-auto bg-[var(--ink)] px-4 py-3 text-[var(--paper)] transition-opacity hover:opacity-85`}
+            >
+              {section.chapter.again}
+            </StoryLink>
+          ) : (
+            <Link
+              to={section.route}
+              className={`${LABEL} mr-auto bg-[var(--ink)] px-4 py-3 text-[var(--paper)] transition-opacity hover:opacity-85`}
+            >
+              Open {section.title}
+            </Link>
+          )}
           <button
             type="button"
             aria-label="Previous section"

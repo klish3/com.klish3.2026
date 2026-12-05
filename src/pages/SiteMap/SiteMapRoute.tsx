@@ -1,8 +1,9 @@
 import { Suspense, lazy } from "react";
+import { loadMap } from "../../story/loaders";
 
 // Fetched only when visited, so its fonts and scene stay out of the main bundle.
 const LazySiteMap = lazy(() =>
-  import("./SiteMap").then((module) => ({ default: module.SiteMap })),
+  loadMap().then((module) => ({ default: module.SiteMap })),
 );
 
 export const SiteMapRoute = () => (

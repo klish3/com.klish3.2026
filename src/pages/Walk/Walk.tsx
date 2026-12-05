@@ -14,6 +14,13 @@ import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "@fontsource/bebas-neue";
 import { ThemeToggle } from "../../components/ThemeToggle";
+import { ChapterHandOff } from "../../story/ChapterHandOff";
+import { focusHandOff } from "../../story/focusHandOff";
+import { ChapterProgress } from "../../story/ChapterProgress";
+import { PlainChapter } from "../../story/PlainChapter";
+import { useStory } from "../../story/StoryContext";
+import { StoryLink } from "../../story/StoryLink";
+import { COPY } from "../../story/copy";
 import { Engine } from "./engine/Engine";
 import { SHEETS } from "./sheets";
 import { useWalkScroll } from "./useWalkScroll";
@@ -21,6 +28,9 @@ import { useWalkScroll } from "./useWalkScroll";
 const SANS = "font-['Space_Grotesk_Variable',system-ui,sans-serif]";
 const MONO = "font-['JetBrains_Mono_Variable',ui-monospace,monospace]";
 const LABEL = `${MONO} text-[11px] uppercase tracking-[0.18em]`;
+const OUTLINE = `${LABEL} rounded-full border border-white/40 px-4 py-2 hover:bg-white hover:text-black`;
+const SOLID = `${LABEL} rounded-full bg-white px-4 py-2 text-black hover:bg-white/80`;
+const TONE = { soft: "text-white/75", solid: SOLID, outline: OUTLINE };
 
 const pad = (value: number): string => String(value).padStart(2, "0");
 
@@ -35,41 +45,37 @@ const isNight = (): boolean =>
 
 /** Shown instead of the scene when WebGL is unavailable. */
 const PlainList = () => (
-  <main
-    className={`${SANS} min-h-svh bg-neutral-950 px-5 py-10 text-white md:px-10`}
+  <PlainChapter
+    chapter="journey"
+    className="bg-neutral-950 text-white"
+    tone={{ ...TONE, rule: "border-white/15" }}
+    kicker={COPY.journey.kicker(SHEETS.length)}
+    title={COPY.journey.title}
+    body={COPY.journey.plainBody(SHEETS.length)}
+    end={COPY.journeyEnd}
   >
-    <header className="mx-auto flex max-w-3xl items-center justify-between">
-      <Link to="/" className="text-sm font-bold">
-        Tawanda Kanyangarara
-      </Link>
-      <Link to="/s" className={`${LABEL} text-white/70 hover:text-white`}>
-        CV
-      </Link>
-    </header>
-    <ol className="mx-auto mt-10 max-w-3xl space-y-10">
-      {SHEETS.map((sheet, index) => (
-        <li key={sheet.id} className="border-t border-white/15 pt-6">
-          <p className={`${LABEL} text-white/60`}>
-            <span style={{ color: sheet.swatch }}>{pad(index + 1)}</span> ·{" "}
-            {sheet.kicker}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight">
-            {sheet.title}
-          </h2>
-          <p className="mt-1 text-white/70">{sheet.context}</p>
-          <p className="mt-4 leading-relaxed text-white/85">{sheet.text}</p>
-          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4">
-            {sheet.facts.map(([label, value], row) => (
-              <div key={`${label}-${row}`}>
-                <dt className={`${LABEL} text-white/50`}>{label}</dt>
-                <dd className="mt-1 text-sm font-bold">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </li>
-      ))}
-    </ol>
-  </main>
+    {SHEETS.map((sheet, index) => (
+      <li key={sheet.id} className="border-t border-white/15 py-8">
+        <p className={`${LABEL} text-white/60`}>
+          <span style={{ color: sheet.swatch }}>{pad(index + 1)}</span> ·{" "}
+          {sheet.kicker}
+        </p>
+        <h2 className="mt-2 text-3xl font-bold tracking-tight">
+          {sheet.title}
+        </h2>
+        <p className="mt-1 text-white/70">{sheet.context}</p>
+        <p className="mt-4 leading-relaxed text-white/85">{sheet.text}</p>
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4">
+          {sheet.facts.map(([label, value], row) => (
+            <div key={`${label}-${row}`}>
+              <dt className={`${LABEL} text-white/50`}>{label}</dt>
+              <dd className="mt-1 text-sm font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </li>
+    ))}
+  </PlainChapter>
 );
 
 /**
@@ -94,7 +100,12 @@ export const Walk = () => {
   const [listOpen, setListOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reduced, setReduced] = useState(prefersReducedMotion);
+  /** The chapter's title card, shown over the opening until the walk starts. */
+  const [intro, setIntro] = useState(true);
+  const introRef = useRef(true);
   const count = SHEETS.length;
+  const { go, markReady, revealed } = useStory();
+  const revealedRef = useRef(revealed);
 
   // The engine lives for as long as the page does.
   useEffect(() => {
@@ -113,6 +124,7 @@ export const Walk = () => {
       return;
     }
     engineRef.current = engine;
+    engine.holdOpening(!revealedRef.current);
     engine.setTarget(targetRef.current);
     // Development only: lets the scene be stepped from the console (window.__walk.step(120)).
     if (import.meta.env.DEV)
@@ -138,17 +150,37 @@ export const Walk = () => {
     };
   }, []);
 
+  // The sheets fall once the story's veil has lifted.
+  useEffect(() => {
+    revealedRef.current = revealed;
+    engineRef.current?.holdOpening(!revealed);
+  }, [revealed]);
+
+  useEffect(() => {
+    if (!failed) markReady("journey");
+  }, [failed, markReady]);
+
+  const endIntro = useCallback(() => {
+    if (!introRef.current) return;
+    introRef.current = false;
+    setIntro(false);
+  }, []);
+
   // A sheet being read is put down if the page is scrolled away from it.
   const reading = useRef({ index: null as number | null, distance: 0 });
-  const onTarget = useCallback((value: number) => {
-    targetRef.current = value;
-    engineRef.current?.setTarget(value);
-    const held = reading.current;
-    if (held.index === null) return;
-    const distance = Math.abs(value - held.index);
-    if (distance > 0.6 && distance > held.distance) setOpen(null);
-    held.distance = distance;
-  }, []);
+  const onTarget = useCallback(
+    (value: number) => {
+      targetRef.current = value;
+      engineRef.current?.setTarget(value);
+      if (value > 0.05) endIntro();
+      const held = reading.current;
+      if (held.index === null) return;
+      const distance = Math.abs(value - held.index);
+      if (distance > 0.6 && distance > held.distance) setOpen(null);
+      held.distance = distance;
+    },
+    [endIntro],
+  );
   const { scrollToIndex } = useWalkScroll(trackRef, {
     count,
     locked: open !== null,
@@ -211,10 +243,11 @@ export const Walk = () => {
     [scrollToIndex],
   );
 
+  /** Walk to a sheet; one past the last is the end of the chapter. */
   const goTo = useCallback(
     (index: number) => {
-      const next = Math.min(count - 1, Math.max(0, index));
-      setOpen((current) => (current === null ? null : next));
+      const next = Math.min(count, Math.max(0, index));
+      setOpen((current) => (current === null || next >= count ? null : next));
       scrollToIndex(next);
     },
     [count, scrollToIndex],
@@ -249,14 +282,15 @@ export const Walk = () => {
           break;
         case "End":
           event.preventDefault();
-          goTo(count - 1);
+          goTo(count);
           break;
         case "Enter":
         case " ":
           if (target?.closest("button, a")) return;
           event.preventDefault();
-          if (open === null) pickUp(here);
-          else setOpen(null);
+          if (open !== null) setOpen(null);
+          else if (here >= count) focusHandOff();
+          else pickUp(here);
           break;
         default:
       }
@@ -349,7 +383,8 @@ export const Walk = () => {
 
   if (failed) return <PlainList />;
 
-  const current = SHEETS[active];
+  const current = active < count ? SHEETS[active] : null;
+  const atEnd = active === count;
   const story = SHEETS[shown];
   const isOpen = open !== null;
   const pillVisible = hover >= 0 && !isOpen;
@@ -358,13 +393,14 @@ export const Walk = () => {
     <main
       ref={trackRef}
       className={`${SANS} relative bg-neutral-950 text-white`}
-      style={{ height: `calc(100svh + ${(count - 1) * 110}svh)` }}
+      // One screen and a bit per sheet after the first, and one more for the end.
+      style={{ height: `calc(100svh + ${count * 110}svh)` }}
     >
       <div
         ref={stageRef}
         role="group"
         aria-roledescription="carousel"
-        aria-label="Career walk: ten pieces of work, one per sheet"
+        aria-label={`Career walk: ${count} pieces of work, one per sheet`}
         className={`sticky top-0 h-svh touch-pan-y select-none overflow-clip ${
           hover >= 0 && !isOpen ? "cursor-pointer" : "cursor-grab"
         }`}
@@ -380,16 +416,16 @@ export const Walk = () => {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
 
         <header className="absolute inset-x-0 top-0 flex items-center justify-between p-5 md:p-8">
-          <Link
-            to="/"
-            data-ui
-            className="text-sm font-bold tracking-tight hover:opacity-80"
-          >
-            Tawanda Kanyangarara
-            <span className={`${LABEL} ml-3 hidden text-white/60 sm:inline`}>
-              Career walk
-            </span>
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              data-ui
+              className="text-sm font-bold tracking-tight hover:opacity-80"
+            >
+              Tawanda Kanyangarara
+            </Link>
+            <ChapterProgress current="journey" className="hidden md:block" />
+          </div>
           <nav
             data-ui
             aria-label="Walk"
@@ -406,7 +442,7 @@ export const Walk = () => {
               to="/s"
               className={`${LABEL} rounded-full px-3 py-2 text-white/80 hover:bg-white/15 hover:text-white`}
             >
-              CV
+              <span className="hidden sm:inline">Skip to the </span>CV
             </Link>
             <span className="[&_button:hover]:bg-white/15 [&_button]:text-white/80">
               <ThemeToggle />
@@ -420,35 +456,80 @@ export const Walk = () => {
             isOpen ? "pointer-events-none opacity-0" : "opacity-100"
           }`}
         >
-          <div
-            key={current.id}
-            className="animate-walk-in motion-reduce:animate-none"
-          >
-            <p className={`${LABEL} text-white/70`}>
-              <span style={{ color: current.swatch }}>
-                {pad(active + 1)} / {pad(count)}
-              </span>
-              <span className="mx-2 text-white/30">·</span>
-              {current.kicker}
-              <span className="mx-2 text-white/30">·</span>
-              {current.format}
-            </p>
-            <h1 className="mt-3 text-4xl font-bold leading-[0.95] tracking-tight sm:text-5xl md:text-6xl [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:text-3xl">
-              {current.title}
-            </h1>
-            <p className="mt-3 max-w-xl text-base text-white/80 md:text-lg [@media(max-height:520px)]:hidden">
-              {current.context}
-            </p>
-            <button
-              type="button"
-              data-ui
-              onClick={() => pickUp(active)}
-              className={`${LABEL} mt-5 inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2 hover:bg-white hover:text-black`}
+          {intro && active === 0 ? (
+            <div
+              key="intro"
+              className="animate-walk-in motion-reduce:animate-none"
             >
-              Pick it up
-              <span aria-hidden="true">↗</span>
-            </button>
-          </div>
+              <p className={`${LABEL} text-white/70`}>
+                {COPY.journey.kicker(count)}
+              </p>
+              <h1
+                data-chapter-heading
+                tabIndex={-1}
+                className="mt-3 text-4xl font-bold leading-[0.95] tracking-tight outline-none sm:text-5xl md:text-6xl [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:text-3xl"
+              >
+                {COPY.journey.title}
+              </h1>
+              <p className="mt-3 max-w-xl text-base text-white/80 md:text-lg [@media(max-height:520px)]:hidden">
+                {COPY.journey.body(count)}
+              </p>
+              <button
+                type="button"
+                data-ui
+                onClick={endIntro}
+                className={`${OUTLINE} mt-5 inline-flex items-center gap-2`}
+              >
+                {COPY.journey.start}
+                <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+          ) : atEnd || !current ? (
+            <div
+              key="end"
+              className="animate-walk-in motion-reduce:animate-none"
+            >
+              <ChapterHandOff
+                from="journey"
+                tone={TONE}
+                {...COPY.journeyEnd}
+                back={{
+                  label: COPY.journeyEnd.back,
+                  onClick: () => goTo(0),
+                }}
+              />
+            </div>
+          ) : (
+            <div
+              key={current.id}
+              className="animate-walk-in motion-reduce:animate-none"
+            >
+              <p className={`${LABEL} text-white/70`}>
+                <span style={{ color: current.swatch }}>
+                  {pad(active + 1)} / {pad(count)}
+                </span>
+                <span className="mx-2 text-white/30">·</span>
+                {current.kicker}
+                <span className="mx-2 text-white/30">·</span>
+                {current.format}
+              </p>
+              <h1 className="mt-3 text-4xl font-bold leading-[0.95] tracking-tight sm:text-5xl md:text-6xl [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:text-3xl">
+                {current.title}
+              </h1>
+              <p className="mt-3 max-w-xl text-base text-white/80 md:text-lg [@media(max-height:520px)]:hidden">
+                {current.context}
+              </p>
+              <button
+                type="button"
+                data-ui
+                onClick={() => pickUp(active)}
+                className={`${LABEL} mt-5 inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2 hover:bg-white hover:text-black`}
+              >
+                Pick it up
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <ol
@@ -480,6 +561,21 @@ export const Walk = () => {
               </button>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              aria-label={COPY.journeyEnd.kicker}
+              aria-current={atEnd ? "true" : undefined}
+              onClick={() => scrollToIndex(count)}
+              className="group flex h-6 w-10 items-center justify-end"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-all duration-300 group-hover:w-3 ${
+                  atEnd ? "w-3 bg-white" : "w-1.5 bg-white/45"
+                }`}
+              />
+            </button>
+          </li>
         </ol>
 
         <p
@@ -563,16 +659,17 @@ export const Walk = () => {
                 >
                   Put it down
                 </button>
-                {shown < count - 1 && (
-                  <button
-                    type="button"
-                    tabIndex={isOpen ? 0 : -1}
-                    onClick={() => goTo(shown + 1)}
-                    className={`${LABEL} rounded-full bg-white px-4 py-2 text-black hover:bg-white/80`}
-                  >
-                    Next sheet <span aria-hidden="true">→</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  tabIndex={isOpen ? 0 : -1}
+                  onClick={() =>
+                    shown < count - 1 ? goTo(shown + 1) : go("map")
+                  }
+                  className={SOLID}
+                >
+                  {shown < count - 1 ? "Next sheet" : COPY.nextChapter}{" "}
+                  <span aria-hidden="true">→</span>
+                </button>
               </div>
             </div>
           </div>
@@ -627,6 +724,23 @@ export const Walk = () => {
                     </button>
                   </li>
                 ))}
+                <li className="border-t border-white/15">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setListOpen(false);
+                      goTo(count);
+                    }}
+                    className="group flex w-full items-baseline gap-4 py-4 text-left"
+                  >
+                    <span className={`${LABEL} w-8 shrink-0 text-white/60`}>
+                      <span aria-hidden="true">→</span>
+                    </span>
+                    <span className="flex-1 text-2xl font-bold tracking-tight group-hover:underline md:text-3xl">
+                      {COPY.journeyEnd.kicker}
+                    </span>
+                  </button>
+                </li>
               </ol>
             </div>
           </div>
@@ -643,6 +757,7 @@ export const Walk = () => {
             </li>
           ))}
         </ol>
+        <StoryLink to="map">{COPY.journeyEnd.next}</StoryLink>
       </div>
     </main>
   );

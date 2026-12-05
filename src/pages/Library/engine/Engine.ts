@@ -67,7 +67,9 @@ import {
   SPREADS,
   TIMELINE,
   bookAt,
-  lastStop,
+  isOutro,
+  outroAt,
+  outroStop,
   spreadAt,
   type BuildId,
   type Look,
@@ -213,6 +215,10 @@ export class Engine {
   private goal = INTRO;
   private p = INTRO;
   private primed = false;
+  /** While true the flight waits where it was primed (the story's veil is up). */
+  private holding = false;
+  /** How far into the end of the chapter the flight is, 0 to 1. */
+  private outro = 0;
   private speed = 0;
   private active = -2;
   private activeSpread = -1;
@@ -452,12 +458,20 @@ export class Engine {
 
   /** Where the flight should be, in books: -1 is the intro, 0 the first book. */
   setTarget(value: number): void {
-    this.goal = clamp(value, INTRO, lastStop(this.books.length));
+    this.goal = clamp(value, INTRO, outroStop(this.books.length));
     if (!this.primed) {
       this.primed = true;
       // Start a little short and push in.
       this.p = this.goal - (this.reduced ? 0 : 0.5);
     }
+  }
+
+  /**
+   * Hold the flight where it was primed while the page is covered, so the
+   * push-in plays once it can be seen.
+   */
+  holdOpening(hold: boolean): void {
+    this.holding = hold;
   }
 
   /** Pointer position across the scene, each axis from -1 to 1. */
@@ -647,13 +661,19 @@ export class Engine {
     this.uTime.value = this.time;
 
     const before = this.p;
-    this.p = still ? this.goal : damp(this.p, this.goal, 4, dt);
-    if (Math.abs(this.goal - this.p) < 0.0004) this.p = this.goal;
+    if (!this.holding) {
+      this.p = still ? this.goal : damp(this.p, this.goal, 4, dt);
+      if (Math.abs(this.goal - this.p) < 0.0004) this.p = this.goal;
+    }
     this.speed = damp(this.speed, (this.p - before) / dt, 6, dt);
 
     const count = this.books.length;
-    const index = bookAt(this.p, count);
-    const spread = index < 0 ? 0 : Math.round(spreadAt(this.p - index));
+    this.outro = smoothstep(0, 1, outroAt(this.p, count));
+    // Past the last book the end of the chapter counts as one more place.
+    const ending = isOutro(this.p, count);
+    const index = ending ? count : bookAt(this.p, count);
+    const spread =
+      index < 0 || ending ? 0 : Math.round(spreadAt(this.p - index));
     if (index !== this.active || spread !== this.activeSpread) {
       this.active = index;
       this.activeSpread = spread;
@@ -682,6 +702,7 @@ export class Engine {
       still ? 0 : this.time,
       this.camera.position.z,
       1 - this.dim,
+      this.outro,
     );
     this.pullFocus(dt);
 
@@ -744,9 +765,11 @@ export class Engine {
       -this.parallaxY * 0.15,
       -GAP * this.p + this.reading,
     );
+    // At the end of the chapter it tips down after the falling leaves.
+    const tip = this.outro * 0.72;
     // It leans against the way it has moved, so the subject stays near the middle.
     camera.rotation.set(
-      this.parallaxY * 0.026,
+      this.parallaxY * 0.026 - tip,
       this.parallaxX * 0.042,
       still ? 0 : clamp(this.speed * 0.03, -0.05, 0.05),
       "YXZ",
@@ -757,7 +780,7 @@ export class Engine {
     wall.uDrift.value = this.p * 0.12;
     (wall.uShift.value as Vector2).set(
       -this.parallaxX * 0.012,
-      this.parallaxY * 0.01,
+      this.parallaxY * 0.01 - tip * 0.5,
     );
   }
 
@@ -951,6 +974,8 @@ export class Engine {
     if (ahead === Infinity) ahead = this.reading + GAP;
     let target = lerp(ahead, readDepth, reading);
     target = lerp(target, heldDepth, easeInOut(held));
+    // The falling leaves are close by.
+    target = lerp(target, 4.5, this.outro);
     this.focusDistance = this.reduced
       ? target
       : damp(this.focusDistance, target, 4, dt);

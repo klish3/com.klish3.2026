@@ -43,11 +43,14 @@ import { fullscreenVertex } from "../../../lib/scene/fullscreen";
 import { noiseBakeFragment } from "./shaders/noiseBake";
 import { postFragment } from "../../../lib/scene/post";
 import {
+  OUTRO_SPAN,
+  RISE,
   ROAD_DROP,
   ROAD_FAR,
   ROAD_NEAR,
   SCATTER,
   STEP,
+  WALK_ON,
   groundY,
 } from "./world";
 
@@ -218,6 +221,12 @@ export class Engine {
   private introTime = 0;
   private waited = 0;
   private started = false;
+  /** While true the opening waits (the story's veil is up). */
+  private holding = false;
+  /** How far into the end of the chapter the walk is, 0 to 1. */
+  private outro = 0;
+  /** How far the camera has risen at the end of the chapter, 0 to 1. */
+  private rise = 0;
   private fontsReady = false;
   private phone = false;
   private width = 1;
@@ -370,13 +379,21 @@ export class Engine {
     this.schedule();
   }
 
-  /** Where the walk should be, as a sheet index that may sit between sheets. */
+  /**
+   * Where the walk should be, as a sheet index that may sit between sheets.
+   * One past the last sheet is the end of the chapter.
+   */
   setTarget(value: number): void {
-    this.goal = clamp(value, 0, this.sheets.length - 1);
+    this.goal = clamp(value, 0, this.sheets.length - 1 + OUTRO_SPAN);
     if (!this.primed) {
       this.primed = true;
       this.p = this.goal;
     }
+  }
+
+  /** Hold the opening while the page is covered, so it plays once it can be seen. */
+  holdOpening(hold: boolean): void {
+    this.holding = hold;
   }
 
   /** Pointer position across the scene, each axis from -1 to 1. */
@@ -663,7 +680,7 @@ export class Engine {
     if (!this.started) {
       this.waited += dt;
       const first = clamp(Math.round(this.p), 0, count - 1);
-      if (this.textures[first] !== null || this.waited > 3.5)
+      if ((this.textures[first] !== null || this.waited > 3.5) && !this.holding)
         this.started = true;
     } else {
       this.introTime += dt;
@@ -675,7 +692,10 @@ export class Engine {
     if (Math.abs(this.goal - this.p) < 0.0004) this.p = this.goal;
     this.speed = damp(this.speed, (this.p - before) / dt, 8, dt);
     const p = this.p;
-    const active = clamp(Math.round(p), 0, count - 1);
+    this.outro = clamp((p - (count - 1)) / OUTRO_SPAN, 0, 1);
+    this.rise = smoothstep(0.3, 1, this.outro);
+    // Past the last sheet the end of the chapter counts as one more place.
+    const active = clamp(Math.round(p), 0, count);
     if (active !== this.active) {
       this.active = active;
       this.onActive(active);
@@ -732,9 +752,11 @@ export class Engine {
       const away = Math.abs(i - Math.round(p));
       const fallDelay = 0.2 + away * 0.16 + spec.layer * 0.05;
       const fallen = clamp((this.introTime - fallDelay) / FALL_SECONDS, 0, 1);
+      // Passed sheets lift away; at the end they settle again to be seen from above.
       state.peel = reduced
         ? 0
-        : clamp((p - i - 0.03 - spec.delay) / 0.72, 0, 1);
+        : clamp((Math.min(p, count - 1) - i - 0.03 - spec.delay) / 0.72, 0, 1) *
+          (1 - this.rise);
       state.hover = this.hoverAmount[i] * (lead ? 1 : 0.4);
       state.fall = reduced ? 0 : Math.pow(1 - fallen, 3);
       state.open = lead ? this.openAmount[i] : 0;
@@ -798,8 +820,8 @@ export class Engine {
     const frame = lerp(from.frame, to.frame, ease);
     const camera = this.camera;
     const tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const distance = frame / (2 * tan) + 0.36 * arc + 1.8 * introLeft;
-    const tilt = MathUtils.degToRad(12 + 8 * arc + 6 * introLeft);
+    let distance = frame / (2 * tan) + 0.36 * arc + 1.8 * introLeft;
+    let tilt = MathUtils.degToRad(12 + 8 * arc + 6 * introLeft);
 
     const focus = this.focus;
     focus.set(
@@ -807,6 +829,20 @@ export class Engine {
       lerp(from.y, to.y, smoothstep(0.3, 0.7, f)),
       -p * STEP,
     );
+
+    // The end of the chapter: walk on past the last sheet, then rise over
+    // the last few and look straight down.
+    const rise = this.rise;
+    if (this.outro > 0) {
+      const lastZ = -(count - 1) * STEP;
+      const walk = smoothstep(0, 0.45, this.outro);
+      focus.z = lerp(lastZ - WALK_ON * STEP * walk, lastZ + STEP * 0.9, rise);
+      focus.x = lerp(focus.x, 0, rise);
+      // Low enough that the pavement still fills a wide screen.
+      const height = Math.min(RISE, 5.4 / (tan * camera.aspect));
+      distance = lerp(distance, height, rise);
+      tilt = lerp(tilt, 0, rise);
+    }
 
     const still = this.reduced;
     this.parallaxX = damp(this.parallaxX, still ? 0 : this.pointerX, 3, dt);
@@ -821,7 +857,7 @@ export class Engine {
       : Math.cos(t * 0.58) * 0.004 + Math.sin(t * 1.17 + 0.4) * 0.0015;
 
     // The aim sits a little toward the viewer so the sheet rides above the caption.
-    const offset = frame * (this.phone ? 0.07 : 0.035);
+    const offset = frame * (this.phone ? 0.07 : 0.035) * (1 - rise);
     this.aim.set(
       focus.x + this.parallaxX * 0.018,
       focus.y,
@@ -903,8 +939,10 @@ export class Engine {
     const count = this.sheets.length;
     let wanted = -1;
     let nearest = Infinity;
+    // Rising at the end, the view takes in the last few sheets.
+    const at = Math.min(this.p, count - 1) - this.rise;
     for (let i = 0; i < count; i++) {
-      const ahead = i - this.p;
+      const ahead = i - at;
       const loaded = this.textures[i];
       if (loaded === null) {
         if (ahead > -1.6 && ahead < 2.6 && Math.abs(ahead) < nearest) {

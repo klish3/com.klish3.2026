@@ -17,6 +17,10 @@ export default {
           from: { opacity: "0", transform: "translateY(0.6rem)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        "map-arrive": {
+          from: { opacity: "0", transform: "scale(1.03)" },
+          to: { opacity: "1", transform: "scale(1)" },
+        },
         "map-drive": {
           from: { transform: "translateX(0)" },
           to: { transform: "translateX(calc(171 * var(--m)))" },
@@ -24,6 +28,7 @@ export default {
       },
       animation: {
         "walk-in": "walk-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "map-arrive": "map-arrive 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both",
         "map-drive": "map-drive 26s linear infinite",
       },
     },

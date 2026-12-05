@@ -1,44 +1,22 @@
 import { Link } from "react-router-dom";
 import { ThemeToggle } from "../ThemeToggle";
 
+const LINK = "transition-colors hover:text-stone-900 dark:hover:text-stone-100";
+
 export const Nav = () => {
   return (
     <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-stone-500 dark:text-stone-400 sm:gap-x-6">
-      {/* <Link
-        to="/hacks"
-        className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
-      >
-        Hacks
-      </Link> */}
-      <Link
-        to="/walk"
-        className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
-      >
-        Walk
+      <Link to="/" className={LINK}>
+        Story
       </Link>
-      <Link
-        to="/map"
-        className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
-      >
+      <Link to="/map" className={LINK}>
         Map
       </Link>
-      <Link
-        to="/library"
-        className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
-      >
-        Library
-      </Link>
-      <Link
-        to="/vibes"
-        className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
-      >
-        Vibes
-      </Link>
-      <Link
-        to="/scribbles"
-        className="transition-colors hover:text-stone-900 dark:hover:text-stone-100"
-      >
+      <Link to="/scribbles" className={LINK}>
         Scribbles
+      </Link>
+      <Link to="/vibes" className={LINK}>
+        Vibes
       </Link>
 
       <ThemeToggle />

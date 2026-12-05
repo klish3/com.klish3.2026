@@ -1,8 +1,9 @@
 import { Suspense, lazy } from "react";
+import { loadWalk } from "../../story/loaders";
 
 // The walk brings three.js with it, so it is fetched only when visited.
 const LazyWalk = lazy(() =>
-  import("./Walk").then((module) => ({ default: module.Walk })),
+  loadWalk().then((module) => ({ default: module.Walk })),
 );
 
 export const WalkRoute = () => (

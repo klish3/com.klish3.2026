@@ -1,6 +1,13 @@
 /** World layout, in metres. The walk runs along -Z; +X is screen right. */
 
 export const STEP = 1.8;
+
+/** How far past the last sheet the end of the chapter lies, in sheets. */
+export const OUTRO_SPAN = 1;
+/** How far the camera walks on past the last sheet, in sheet steps. */
+export const WALK_ON = 1.5;
+/** How high the camera rises at the end of the chapter, in metres. */
+export const RISE = 8;
 export const ROAD_NEAR = -5.5 * STEP;
 export const ROAD_FAR = -7.5 * STEP;
 export const ROAD_DROP = 0.11;

@@ -32,7 +32,13 @@ interface Leaf {
   size: number;
   spin: readonly [number, number, number];
   start: readonly [number, number, number];
+  /** Where in its fall a leaf starts, 0 to 1, and how fast it falls. */
+  sink: number;
+  sinkRate: number;
 }
+
+/** How far a falling leaf drops before it starts again at the top. */
+const FALL_DEPTH = 9;
 
 /** Loose leaves that fill the room between the books. One draw call. */
 export class Flock {
@@ -73,6 +79,8 @@ export class Flock {
           hash1(key + 12.8) * 6.28,
           hash1(key + 14.6) * 6.28,
         ],
+        sink: hash1(key + 15.3),
+        sinkRate: 0.07 + hash1(key + 16.9) * 0.08,
       });
     }
     geometry.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 1));
@@ -101,9 +109,10 @@ export class Flock {
 
   /**
    * Place every leaf for this frame. 'time' moves them; 'amount' is 1 in
-   * flight and falls to 0 while a book is being read.
+   * flight and falls to 0 while a book is being read; 'fall', 0 to 1,
+   * lets them drop at the end of the chapter.
    */
-  update(time: number, cameraZ: number, amount: number): void {
+  update(time: number, cameraZ: number, amount: number, fall = 0): void {
     const mesh = this.mesh;
     mesh.visible = amount > 0.002;
     if (!mesh.visible) return;
@@ -115,9 +124,12 @@ export class Flock {
       const raw = cameraZ + leaf.along - leaf.drift * time;
       const ahead = ((raw % TUNNEL) + TUNNEL) % TUNNEL;
       const around = leaf.angle + leaf.swirl * time;
+      // Falling, each leaf drops through the depth and starts again above.
+      const sunk = (((leaf.sink + leaf.sinkRate * time) % 1) + 1) % 1;
+      const drop = fall * (1 + sunk * FALL_DEPTH);
       placer.position.set(
         Math.cos(around) * leaf.lane * 1.25,
-        Math.sin(around) * leaf.lane * 0.62,
+        Math.sin(around) * leaf.lane * 0.62 - drop,
         cameraZ + BEHIND - ahead,
       );
       placer.rotation.set(
@@ -128,7 +140,9 @@ export class Flock {
       // Grow in at the far end and shrink away at the near one.
       const grown =
         smoothstep(TUNNEL, TUNNEL * 0.84, ahead) *
-        smoothstep(0, TUNNEL * 0.1, ahead);
+        smoothstep(0, TUNNEL * 0.1, ahead) *
+        (1 -
+          fall * (1 - smoothstep(0, 0.08, sunk) * smoothstep(1, 0.85, sunk)));
       placer.scale.setScalar(Math.max(0.0001, leaf.size * grown * amount));
       placer.updateMatrix();
       mesh.setMatrixAt(i, placer.matrix);

@@ -92,7 +92,22 @@ export const stopFor = (index: number, spread: number): number =>
 export const lastStop = (count: number): number =>
   stopFor(count - 1, SPREADS - 1);
 
-/** Every place the flight comes to rest: the intro, then each spread. */
+/** How far past the last spread the end of the chapter lies, in books. */
+export const OUTRO_SPAN = 1;
+
+/** The end of the chapter: the room empty, the leaves falling. */
+export const outroStop = (count: number): number =>
+  lastStop(count) + OUTRO_SPAN;
+
+/** How far into the end of the chapter a position is, 0 to 1. */
+export const outroAt = (position: number, count: number): number =>
+  clamp((position - lastStop(count)) / OUTRO_SPAN, 0, 1);
+
+/** Whether a position is nearer the end of the chapter than the last book. */
+export const isOutro = (position: number, count: number): boolean =>
+  outroAt(position, count) > 0.5;
+
+/** Every place the flight comes to rest: the intro, each spread, the end. */
 export const allStops = (count: number): number[] => {
   const stops = [INTRO];
   for (let index = 0; index < count; index++) {
@@ -100,6 +115,7 @@ export const allStops = (count: number): number[] => {
       stops.push(stopFor(index, spread));
     }
   }
+  stops.push(outroStop(count));
   return stops;
 };
 

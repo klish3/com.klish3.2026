@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
-import { INTRO, allStops, lastStop } from "./engine/world";
+import { INTRO, allStops, outroStop } from "./engine/world";
 
 interface StopsOptions {
   count: number;
@@ -37,7 +37,7 @@ export const useStops = (
   }, [locked, reduced, onTarget]);
 
   const stops = useMemo(() => allStops(count), [count]);
-  const end = lastStop(count);
+  const end = outroStop(count);
   /** Where a move made from code is going, until it gets there. */
   const heading = useRef<number | null>(null);
   const tries = useRef(0);

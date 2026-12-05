@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { OUTRO_SPAN } from "./engine/world";
 
 interface WalkScrollOptions {
   count: number;
@@ -13,7 +14,8 @@ const SNAP_AFTER_MS = 180;
 /**
  * Turns the page's scroll position inside a tall track into a sheet index
  * that may sit between two sheets, and settles on the nearest sheet shortly
- * after scrolling stops.
+ * after scrolling stops. Index 'count', one past the last sheet, is the end
+ * of the chapter.
  */
 export const useWalkScroll = (
   track: RefObject<HTMLElement | null>,
@@ -27,6 +29,8 @@ export const useWalkScroll = (
     reducedRef.current = reduced;
     onTargetRef.current = onTarget;
   }, [locked, reduced, onTarget]);
+
+  const end = count - 1 + OUTRO_SPAN;
 
   const measure = useCallback(() => {
     const element = track.current;
@@ -42,13 +46,13 @@ export const useWalkScroll = (
     (index: number, instant = false) => {
       const range = measure();
       if (!range) return;
-      const clamped = Math.min(count - 1, Math.max(0, index));
+      const clamped = Math.min(end, Math.max(0, index));
       window.scrollTo({
-        top: range.top + (clamped / (count - 1)) * range.span,
+        top: range.top + (clamped / end) * range.span,
         behavior: instant || reducedRef.current ? "auto" : "smooth",
       });
     },
-    [count, measure],
+    [end, measure],
   );
 
   useEffect(() => {
@@ -60,7 +64,7 @@ export const useWalkScroll = (
         1,
         Math.max(0, (window.scrollY - range.top) / range.span),
       );
-      return fraction * (count - 1);
+      return fraction * end;
     };
     const onScroll = (): void => {
       onTargetRef.current(read());
@@ -80,7 +84,7 @@ export const useWalkScroll = (
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [count, measure, scrollToIndex]);
+  }, [end, measure, scrollToIndex]);
 
   return { scrollToIndex };
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import { getPostBySlug, Post } from "../../lib/postLoader";
 
@@ -7,6 +7,11 @@ export const ScribblePost: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const [post, setPost] = useState<Post | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Opened from a book in the story: Back returns to the library, where it was.
+  const fromStory =
+    (location.state as { from?: string } | null)?.from === "story";
 
   useEffect(() => {
     if (slug) {
@@ -48,9 +53,17 @@ export const ScribblePost: React.FC = () => {
   return (
     <div className="min-h-screen bg-white dark:bg-stone-950 pt-32 pb-20 px-4">
       <div className="max-w-3xl mx-auto">
-        <Link to="/scribbles" className="mb-12 inline-flex items-center gap-2 text-sm text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 transition-colors group">
+        <Link
+          to={fromStory ? "/" : "/scribbles"}
+          onClick={(event) => {
+            if (!fromStory) return;
+            event.preventDefault();
+            navigate(-1);
+          }}
+          className="mb-12 inline-flex items-center gap-2 text-sm text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 transition-colors group"
+        >
           <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-          Back to Scribbles
+          {fromStory ? "Back to the library" : "Back to Scribbles"}
         </Link>
 
         {post.image && (

@@ -14,9 +14,24 @@ import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "@fontsource/bebas-neue";
 import { ThemeToggle } from "../../components/ThemeToggle";
+import { ChapterHandOff } from "../../story/ChapterHandOff";
+import { focusHandOff } from "../../story/focusHandOff";
+import { ChapterProgress } from "../../story/ChapterProgress";
+import { PlainChapter } from "../../story/PlainChapter";
+import { useStory } from "../../story/StoryContext";
+import { StoryLink } from "../../story/StoryLink";
+import { COPY } from "../../story/copy";
 import { BOOKS } from "./books";
 import { Engine } from "./engine/Engine";
-import { INTRO, SPREADS, bookAt, spreadAt, stopFor } from "./engine/world";
+import {
+  INTRO,
+  SPREADS,
+  bookAt,
+  isOutro,
+  outroStop,
+  spreadAt,
+  stopFor,
+} from "./engine/world";
 import { useStops } from "./useStops";
 
 const SANS = "font-['Space_Grotesk_Variable',system-ui,sans-serif]";
@@ -44,50 +59,42 @@ const prefersReducedMotion = (): boolean =>
 const isDark = (): boolean =>
   document.documentElement.classList.contains("dark");
 
+const TONE = { soft: SOFT, solid: SOLID, outline: OUTLINE };
+
 /** Shown instead of the scene when WebGL is unavailable. */
 const PlainList = () => (
-  <main
-    className={`${SANS} min-h-svh bg-[#dde3e8] px-5 py-10 ${INK} dark:bg-neutral-950 md:px-10`}
+  <PlainChapter
+    chapter="mind"
+    className={`bg-[#dde3e8] ${INK} dark:bg-neutral-950`}
+    tone={{ ...TONE, rule: "border-neutral-900/15 dark:border-white/15" }}
+    kicker={COPY.mind.kicker(BOOKS.length)}
+    title={COPY.mind.title}
+    body={COPY.mind.plainBody}
+    end={COPY.mindEnd}
   >
-    <header className="mx-auto flex max-w-3xl items-center justify-between">
-      <Link to="/" className="text-sm font-bold">
-        Tawanda Kanyangarara
-      </Link>
-      <Link to="/scribbles" className={CHIP}>
-        Scribbles
-      </Link>
-    </header>
-    <div className="mx-auto mt-10 max-w-3xl">
-      <p className={`${LABEL} ${SOFT}`}>
-        Scribbles
-        <span className="mx-2 opacity-50">·</span>
-        {BOOKS.length} posts
-      </p>
-      <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">
-        The library
-      </h1>
-    </div>
-    <ol className="mx-auto mt-8 max-w-3xl">
-      {BOOKS.map((book, index) => (
-        <li
-          key={book.slug}
-          className="border-t border-neutral-900/15 py-6 dark:border-white/15"
-        >
-          <p className={`${LABEL} ${SOFT}`}>
-            {pad(index + 1)} · {book.category} · {book.date}
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight md:text-3xl">
-            <Link to={`/scribbles/${book.slug}`} className="hover:underline">
-              {book.title}
-            </Link>
-          </h2>
-          <p className={`${SERIF} mt-3 text-lg leading-relaxed ${SOFT}`}>
-            {book.excerpt}
-          </p>
-        </li>
-      ))}
-    </ol>
-  </main>
+    {BOOKS.map((book, index) => (
+      <li
+        key={book.slug}
+        className="border-t border-neutral-900/15 py-6 dark:border-white/15"
+      >
+        <p className={`${LABEL} ${SOFT}`}>
+          {pad(index + 1)} · {book.category} · {book.date}
+        </p>
+        <h2 className="mt-2 text-2xl font-bold tracking-tight md:text-3xl">
+          <Link
+            to={`/scribbles/${book.slug}`}
+            state={{ from: "story" }}
+            className="hover:underline"
+          >
+            {book.title}
+          </Link>
+        </h2>
+        <p className={`${SERIF} mt-3 text-lg leading-relaxed ${SOFT}`}>
+          {book.excerpt}
+        </p>
+      </li>
+    ))}
+  </PlainChapter>
 );
 
 /**
@@ -118,6 +125,8 @@ export const Library = () => {
   const [failed, setFailed] = useState(false);
   const [reduced, setReduced] = useState(prefersReducedMotion);
   const count = BOOKS.length;
+  const { markReady, revealed } = useStory();
+  const revealedRef = useRef(revealed);
 
   // The engine lives for as long as the page does.
   useEffect(() => {
@@ -139,6 +148,7 @@ export const Library = () => {
       return;
     }
     engineRef.current = engine;
+    engine.holdOpening(!revealedRef.current);
     engine.setTarget(targetRef.current);
     // Development only: lets the scene be stepped from the console (window.__library.step(120)).
     if (import.meta.env.DEV)
@@ -161,6 +171,17 @@ export const Library = () => {
       engineRef.current = null;
     };
   }, []);
+
+  // The flight pushes in once the story's veil has lifted.
+  useEffect(() => {
+    revealedRef.current = revealed;
+    engineRef.current?.holdOpening(!revealed);
+  }, [revealed]);
+
+  useEffect(() => {
+    if (failed || count === 0) return;
+    markReady("mind");
+  }, [count, failed, markReady]);
 
   const onTarget = useCallback((value: number) => {
     targetRef.current = value;
@@ -260,10 +281,14 @@ export const Library = () => {
     [aim, scrollToValue, stops],
   );
 
+  /** Fly to a book's first spread; past the last book is the chapter's end. */
   const goToBook = useCallback(
     (index: number) => {
-      const next = Math.min(count - 1, Math.max(0, index));
-      scrollToValue(stopFor(next, 0));
+      if (index >= count) {
+        scrollToValue(outroStop(count));
+        return;
+      }
+      scrollToValue(stopFor(Math.max(0, index), 0));
     },
     [count, scrollToValue],
   );
@@ -273,7 +298,9 @@ export const Library = () => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
-      const here = bookAt(aim() ?? targetRef.current, count);
+      const at = aim() ?? targetRef.current;
+      const ending = isOutro(at, count);
+      const here = ending ? count : bookAt(at, count);
       const reading = open !== null;
       switch (event.key) {
         case "Escape":
@@ -311,13 +338,14 @@ export const Library = () => {
         case "End":
           event.preventDefault();
           if (reading) turnTo(SPREADS - 1);
-          else scrollToValue(stopFor(count - 1, SPREADS - 1));
+          else scrollToValue(outroStop(count));
           break;
         case "Enter":
         case " ":
           if (target?.closest("button, a")) return;
           event.preventDefault();
           if (reading) putBack();
+          else if (ending) focusHandOff();
           else if (here >= 0) pickUp(here);
           else goToBook(0);
           break;
@@ -468,7 +496,8 @@ export const Library = () => {
   if (failed) return <PlainList />;
   if (count === 0) return <PlainList />;
 
-  const current = active >= 0 ? BOOKS[active] : null;
+  const current = active >= 0 && active < count ? BOOKS[active] : null;
+  const atEnd = active === count;
   const story = BOOKS[shown];
   const isOpen = open !== null;
   const pillVisible = hover >= 0 && !isOpen;
@@ -477,7 +506,8 @@ export const Library = () => {
     <main
       ref={trackRef}
       className={`${SANS} relative bg-[#b7c0c8] ${INK} dark:bg-[#0a0d11]`}
-      style={{ height: `calc(100svh + ${count * 140}svh)` }}
+      // One screen and a bit per book, and one more for the chapter's end.
+      style={{ height: `calc(100svh + ${(count + 1) * 140}svh)` }}
     >
       <div
         ref={stageRef}
@@ -498,16 +528,22 @@ export const Library = () => {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#dfe4e8]/85 via-[#dfe4e8]/35 to-transparent dark:from-black/75 dark:via-black/30" />
 
         <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-5 md:p-8">
-          <Link
-            to="/"
-            data-ui
-            className="text-sm font-bold tracking-tight hover:opacity-80"
-          >
-            Tawanda Kanyangarara
-            <span className={`${LABEL} ml-3 hidden ${SOFT} sm:inline`}>
-              Library
-            </span>
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              data-ui
+              onClick={(event) => {
+                // Already here: the name goes back to the start of the chapter.
+                event.preventDefault();
+                putBack();
+                scrollToValue(INTRO);
+              }}
+              className="text-sm font-bold tracking-tight hover:opacity-80"
+            >
+              Tawanda Kanyangarara
+            </Link>
+            <ChapterProgress current="mind" className="hidden md:block" />
+          </div>
           <nav
             data-ui
             aria-label="Library"
@@ -520,8 +556,11 @@ export const Library = () => {
             >
               Index
             </button>
-            <Link to="/scribbles" className={CHIP}>
+            <Link to="/scribbles" className={`${CHIP} hidden sm:inline`}>
               Scribbles
+            </Link>
+            <Link to="/s" className={CHIP}>
+              <span className="hidden sm:inline">Skip to the </span>CV
             </Link>
             <ThemeToggle />
           </nav>
@@ -534,7 +573,22 @@ export const Library = () => {
             isOpen ? "pointer-events-none opacity-0" : "opacity-100"
           }`}
         >
-          {current ? (
+          {atEnd ? (
+            <div
+              key="end"
+              className="animate-walk-in motion-reduce:animate-none"
+            >
+              <ChapterHandOff
+                from="mind"
+                tone={TONE}
+                {...COPY.mindEnd}
+                back={{
+                  label: COPY.mindEnd.back,
+                  onClick: () => goToBook(0),
+                }}
+              />
+            </div>
+          ) : current ? (
             <div
               key={current.slug}
               className="animate-walk-in motion-reduce:animate-none"
@@ -590,19 +644,18 @@ export const Library = () => {
               key="intro"
               className="animate-walk-in motion-reduce:animate-none"
             >
-              <p className={`${LABEL} ${SOFT}`}>
-                Scribbles
-                <span className="mx-2 opacity-50">·</span>
-                {count} posts
-              </p>
-              <h1 className="mt-3 text-4xl font-bold leading-[0.95] tracking-tight sm:text-5xl md:text-6xl [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:text-3xl">
-                The library
+              <p className={`${LABEL} ${SOFT}`}>{COPY.mind.kicker(count)}</p>
+              <h1
+                data-chapter-heading
+                tabIndex={-1}
+                className="mt-3 text-4xl font-bold leading-[0.95] tracking-tight outline-none sm:text-5xl md:text-6xl [@media(max-height:520px)]:mt-2 [@media(max-height:520px)]:text-3xl"
+              >
+                {COPY.mind.title}
               </h1>
               <p
                 className={`${SERIF} mt-3 max-w-xl text-lg ${SOFT} md:text-xl [@media(max-height:520px)]:hidden`}
               >
-                Every post from the blog, bound as a book. Scroll to fly in and
-                turn the pages; click a book to pick it up.
+                {COPY.mind.body}
               </p>
               <button
                 type="button"
@@ -610,7 +663,7 @@ export const Library = () => {
                 onClick={() => goToBook(0)}
                 className={`${OUTLINE} mt-5 inline-flex items-center gap-2`}
               >
-                Start reading
+                {COPY.mind.start}
                 <span aria-hidden="true">↓</span>
               </button>
             </div>
@@ -644,6 +697,23 @@ export const Library = () => {
               </button>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              aria-label={COPY.mindEnd.kicker}
+              aria-current={atEnd ? "true" : undefined}
+              onClick={() => goToBook(count)}
+              className="group flex h-6 w-10 items-center justify-end"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-all duration-300 group-hover:w-3 ${
+                  atEnd
+                    ? "w-3 bg-neutral-900 dark:bg-white"
+                    : "w-1.5 bg-neutral-900/40 dark:bg-white/45"
+                }`}
+              />
+            </button>
+          </li>
         </ol>
 
         <p
@@ -742,6 +812,7 @@ export const Library = () => {
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   to={`/scribbles/${story.slug}`}
+                  state={{ from: "story" }}
                   tabIndex={isOpen ? 0 : -1}
                   className={SOLID}
                 >
@@ -808,6 +879,24 @@ export const Library = () => {
                     </button>
                   </li>
                 ))}
+                <li className="border-t border-neutral-900/15 dark:border-white/15">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setListOpen(false);
+                      putBack();
+                      goToBook(count);
+                    }}
+                    className="group flex w-full items-baseline gap-4 py-4 text-left"
+                  >
+                    <span className={`${LABEL} w-8 shrink-0 ${SOFT}`}>
+                      <span aria-hidden="true">→</span>
+                    </span>
+                    <span className="flex-1 text-xl font-bold tracking-tight group-hover:underline md:text-2xl">
+                      {COPY.mindEnd.kicker}
+                    </span>
+                  </button>
+                </li>
               </ol>
             </div>
           </div>
@@ -820,12 +909,15 @@ export const Library = () => {
           {BOOKS.map((book) => (
             <li key={book.slug}>
               <h3>
-                <Link to={`/scribbles/${book.slug}`}>{book.title}</Link>
+                <Link to={`/scribbles/${book.slug}`} state={{ from: "story" }}>
+                  {book.title}
+                </Link>
               </h3>
               <p>{book.excerpt}</p>
             </li>
           ))}
         </ol>
+        <StoryLink to="journey">{COPY.mindEnd.next}</StoryLink>
       </div>
     </main>
   );

@@ -188,11 +188,13 @@ const chooseBuild = (post: Post, blocks: ReadonlyArray<Block>): BuildId => {
 const buildBooks = (): Book[] => {
   const posts = getAllPosts();
   // Oldest first, to number the books and hand out their colours.
+  // Posts sharing a date fall back to their slugs, so the order never shifts.
   const byAge = [...posts].sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+    (a, b) =>
+      new Date(a.date).getTime() - new Date(b.date).getTime() ||
+      a.slug.localeCompare(b.slug),
   );
-  return posts.map((post) => {
-    const order = byAge.indexOf(post);
+  return byAge.map((post, order) => {
     const { blocks, headings } = readPost(post);
     const [head, sub] = splitTitle(post.title);
     const summary = tidy(post.excerpt.replace(/\*\*/g, ""));
@@ -221,7 +223,7 @@ const buildBooks = (): Book[] => {
 };
 
 /**
- * One book for each Scribbles post, newest first. Built once, when this
+ * One book for each Scribbles post, oldest first. Built once, when this
  * file is first loaded, by reading the posts themselves, so a new post
  * becomes a book with no further work.
  */
