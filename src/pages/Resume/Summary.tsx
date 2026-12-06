@@ -1,41 +1,40 @@
-"use client";
-
 export const Summary = () => {
   return (
-    <>
-      <div className="mb-6">
-        <blockquote className="text-xl font-semibold italic text-gray-900 dark:text-white">
-          <svg
-            className="mb-4 h-8 w-8 text-gray-400 dark:text-gray-600"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="currentColor"
-            viewBox="0 0 18 14"
-          >
-            <path d="M6 0H2a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4v1a3 3 0 0 1-3 3H2a1 1 0 0 0 0 2h1a5.006 5.006 0 0 0 5-5V2a2 2 0 0 0-2-2Zm10 0h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4v1a3 3 0 0 1-3 3h-1a1 1 0 0 0 0 2h1a5.006 5.006 0 0 0 5-5V2a2 2 0 0 0-2-2Z" />
-          </svg>
-          <p className="mx-auto px-8">
-            "I am an innovative and results-driven Technical Lead with over 10
-            years of experience in front-end development and leadership."
-          </p>
-
-          <svg
-            className="ml-auto h-8 w-8 text-gray-400 dark:text-gray-600"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="currentColor"
-            viewBox="0 0 18 14"
-          >
-            <path d="M6 0H2a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4v1a3 3 0 0 1-3 3H2a1 1 0 0 0 0 2h1a5.006 5.006 0 0 0 5-5V2a2 2 0 0 0-2-2Zm10 0h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4v1a3 3 0 0 1-3 3h-1a1 1 0 0 0 0 2h1a5.006 5.006 0 0 0 5-5V2a2 2 0 0 0-2-2Z" />
-          </svg>
-        </blockquote>
+    <section aria-labelledby="summary-heading" className="space-y-4">
+      <h2
+        id="summary-heading"
+        className="text-xs font-semibold uppercase tracking-widest text-stone-500 dark:text-stone-400"
+      >
+        Summary
+      </h2>
+      <div className="space-y-3 text-base leading-relaxed text-stone-700 dark:text-stone-300">
+        <p>
+          Full-stack Technical Lead with 6+ years at esure Group (Ageas UK),
+          leading engineering for the Digital Claims estate: around 21 services
+          across React front ends, NestJS BFFs, Java/Spring Boot services, and
+          AWS serverless and Kubernetes infrastructure. These power online First
+          Notification of Loss (FNOL), the Claims Dashboard in My Account, and
+          the Document Generation platform used by claim handlers.
+        </p>
+        <p>
+          Recent delivery includes the controlled 5-service go-live of the
+          rebuilt Motor Claims journey with Save &amp; Edit, moving the Claims
+          Dashboard from an iframe to a Vite Module Federation micro-front-end
+          on React 19, embedding security remediation and automated patching
+          across the estate, establishing 24×7 Important Business Service
+          operational resilience, and identifying an ~85% cost saving on a
+          Google Maps API component.
+        </p>
+        <p>
+          In 2023 I founded and continue to lead esure&apos;s Front-End Guild,
+          setting front-end standards, architecture contracts and the roadmap
+          across product teams. I hire, onboard and grow engineers—including
+          through a Developer → Engineer programme I designed—and introduce
+          AI-assisted engineering with GitHub Copilot workflows and agentic-AI
+          skills. Previously Lead Software Engineer at Absa (Barclays Africa),
+          with an earlier background in design and art direction.
+        </p>
       </div>
-      <p className="my-6 px-10 text-gray-900 dark:text-white">
-        Proven expertise in TypeScript, React, React Native, Angular, and AWS
-        services. Demonstrated success in implementing cutting-edge
-        technologies, fostering team growth, and delivering high-impact
-        solutions in fast-paced environments.
-      </p>
-    </>
+    </section>
   );
 };

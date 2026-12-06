@@ -50,6 +50,15 @@ export const CHAPTERS: Record<ChapterId, Chapter> = {
 
 export const ORDER: ReadonlyArray<ChapterId> = ["mind", "journey", "map"];
 
-export const chapterForPath = (path: string): Chapter | null =>
-  ORDER.map((id) => CHAPTERS[id]).find((chapter) => chapter.path === path) ??
-  null;
+export const chapterForPath = (path: string): Chapter | null => {
+  if (path === "/" || path === "/library" || path.startsWith("/library/")) {
+    return CHAPTERS.mind;
+  }
+  if (path === "/walk" || path.startsWith("/walk/")) {
+    return CHAPTERS.journey;
+  }
+  if (path === "/map" || path.startsWith("/map/")) {
+    return CHAPTERS.map;
+  }
+  return null;
+};

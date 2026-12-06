@@ -76,7 +76,7 @@ export const SECTIONS: ReadonlyArray<Section> = [
     number: "01",
     title: "CV",
     kind: "Office block",
-    route: "/s",
+    route: "/resume",
     blurb: "Summary, experience, education and skills, set out as a CV.",
     parts: [
       { x: 18, y: 24, w: 30, d: 22, h: 5, material: "stone", windows: "door" },

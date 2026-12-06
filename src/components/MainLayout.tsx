@@ -17,7 +17,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         <header className="flex items-center justify-between gap-6 border-b border-stone-200 pb-8 text-sm tracking-tight dark:border-stone-800">
           <Link
             to="/"
-            className="font-medium transition-colors hover:text-stone-500"
+            className="whitespace-nowrap text-sm font-bold tracking-tight transition-opacity hover:opacity-80"
           >
             Tawanda Kanyangarara
           </Link>

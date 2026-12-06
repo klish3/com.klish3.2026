@@ -1,120 +1,163 @@
-"use client";
+interface Role {
+  title: string;
+  dates?: string;
+  summary?: string;
+  bullets: string[];
+}
+
+interface Employer {
+  company: string;
+  location?: string;
+  roles: Role[];
+}
+
+const EMPLOYERS: Employer[] = [
+  {
+    company: "esure Group (Ageas UK)",
+    location: "Reigate, UK",
+    roles: [
+      {
+        title: "Technical Lead",
+        dates: "Jul 2022 – Present",
+        summary:
+          "Technical lead for Digital Claims: around 21 services covering online claim reporting (FNOL), the customer Claims Dashboard and the Document Generation platform.",
+        bullets: [
+          "Led the 5-service go-live of the rebuilt Motor Claims journey with Save & Edit, using customer-based routing for a phased, controlled rollout with no impact on real customers.",
+          "Delivered the Claims Dashboard as a Vite Module Federation micro-front-end on React 19 inside the self-serve customer portal.",
+          "Built the Digital Claims BFF layer in NestJS from scratch: authentication, policy validation, address and vehicle lookups, fraud device recognition, chat and partner integrations.",
+          "Delivered esure's first conversational interface for claimants, built on Amazon Lex and Connect.",
+          "Founded and lead the Front-End Guild (2023 – present): front-end standards, the micro-front-end dependency contract, a shared theme library and an audit of the 22-app React estate.",
+          "Made security part of normal delivery: pen-test remediation, a reusable NestJS log-obfuscation library rolled out to every BFF, per-app credentials, and automated patching with Dependabot and OpenRewrite.",
+          "Set up operational resilience for an Important Business Service: a 24×7 support model, Kubernetes resilience testing, synthetic canaries, and Grafana, Prometheus and Dynatrace observability.",
+          "Led the Claims Fulfilment team and took ownership of the Document Generation platform, including the PrizmDoc viewer deployment.",
+          "Added customer-behaviour analytics with Segment and Satismeter to identify and fix claim-journey pain points.",
+          "Traced a post-launch Google Maps cost spike and proposed a fix removing about 85% of that component's API spend.",
+          "Hired senior and junior React developers, onboarded four in one month on individual upskilling plans, and created a Developer → Engineer programme.",
+          "Introduced AI-assisted engineering: GitHub Copilot-generated tests and agentic-AI skills for the internal marketplace.",
+        ],
+      },
+      {
+        title: "Front End Technical Lead",
+        dates: "Nov 2020 – Jul 2022",
+        bullets: [
+          "Built 3DS2 / Strong Customer Authentication (PSD2) into the payments middle-API for esure's 5-star rated insurance products, to a hard regulatory deadline.",
+          "Closed a PCI card-data vulnerability in the payment iFrame.",
+          "Built the personal-injury liability workflow (accept, deny, dispute and challenge) across Angular, NestJS and Java services.",
+          "Moved JavaScript package publishing from npm to AWS CodeArtifact and supported the Jenkins front-end pipeline.",
+          "Migrated the claims-injury services onto esure's newer cloud platform.",
+          "Wrote a learning plan to retrain internal Angular developers as React developers.",
+        ],
+      },
+      {
+        title: "Full Stack Developer",
+        dates: "Aug 2020 – Nov 2020",
+        bullets: [
+          "Stood up the new Direct Motor Angular application, including its quality gates.",
+          "Built some of the team's first GitHub Actions and Jenkins pipelines.",
+        ],
+      },
+    ],
+  },
+  {
+    company: "Stena Group IT",
+    location: "Netherlands",
+    roles: [
+      {
+        title: "React Native Developer (Contract)",
+        dates: "Feb 2023 – Jul 2023",
+        bullets: [
+          "Led development of a digital travel assistant application using React Native for Stena Line.",
+          "Built a Backend for Frontend (BFF) using NestJS with RESTful APIs for front-end and back-end integration.",
+          "Served as Security Champion, applying application security best practices and regular security reviews.",
+          "Managed deployment and maintenance of the BFF on OpenShift with automated CI/CD pipelines.",
+        ],
+      },
+    ],
+  },
+  {
+    company: "Payen",
+    location: "Guildford, Surrey",
+    roles: [
+      {
+        title: "Senior Software Engineer",
+        dates: "Jul 2019 – Apr 2020",
+        bullets: [
+          "Developed Angular applications using Angular Material and Bootstrap 4 for responsive user interfaces.",
+          "Collaborated with UX/UI designers in Figma to translate designs into production front-end components.",
+        ],
+      },
+    ],
+  },
+  {
+    company: "Absa (Barclays Africa)",
+    roles: [
+      {
+        title: "Lead Software Engineer",
+        bullets: [
+          "Led the Trade Loan application, whose first live transaction was presented at the World Economic Forum 2019.",
+          "Helped roll out trade-finance platforms to Kenya and Mauritius.",
+        ],
+      },
+    ],
+  },
+];
 
 export const Experience = () => {
   return (
-    <>
-      <div className="mb-6">
-        <h2 className="mb-2 text-xl font-bold">
-          Professional
-          <mark className="rounded bg-blue-600 px-2 text-white dark:bg-blue-500">
-            Experience
-          </mark>
-        </h2>
+    <section aria-labelledby="experience-heading" className="space-y-8">
+      <h2
+        id="experience-heading"
+        className="text-xs font-semibold uppercase tracking-widest text-stone-500 dark:text-stone-400"
+      >
+        Experience
+      </h2>
 
-        <h4 className="mb-4 text-2xl font-extrabold leading-none tracking-tight text-gray-900 dark:text-white md:text-2xl lg:text-3xl">
-          <span className="underline-offset-5 decoration-3 underline decoration-blue-400 dark:decoration-blue-600">
-            Esure Group
-          </span>
-        </h4>
-        <div className="mb-4">
-          <h3 className="text-lg font-bold">Technical Lead</h3>
-          <p> Reigate, UK | July 2022 - Present</p>
-          <ul className="list-disc pl-4">
-            <li>
-              Revolutionized front-end development by establishing the Front-End
-              Guild with robust governance framework.
-            </li>
-            <li>
-              Pioneered esure's first conversational interface, dramatically
-              improving claimant accessibility and user experience.
-            </li>
-            <li>
-              Engineered advanced application monitoring using AWS Synthetics
-              Canaries via Grafana, ensuring preemptive issue resolution.
-            </li>
-            <li>
-              Developed a cutting-edge fraud detection system, achieving 100%
-              tracking and elimination of fraudulent claims.
-            </li>
-            <li>
-              Spearheaded Prizmdoc deployment in Claims Fulfilment,
-              significantly bolstering customer data security.
-            </li>
-            <li>
-              Implemented Segment and Satisment for customer behavior analysis,
-              driving data-driven CX improvements.
-            </li>
-            <li>
-              Mastered infrastructure management with Terraform, seamlessly
-              integrating DevOps and InfoSec practices.
-            </li>
-            <li>
-              Built and mentored a high-performance Digital Claims team,
-              fostering continuous skill advancement.
-            </li>
-          </ul>
-        </div>
-        <div className="mb-4">
-          <h3 className="text-lg font-bold">Front End Technical Lead</h3>
-          <p>Reigate, UK | November 2020 - July 2022</p>
-          <ul className="list-disc pl-4">
-            <li>
-              Led the migration of JavaScript packages from NPM to AWS
-              CodeArtifact, improving package management and security.
-            </li>
-            <li>
-              Developed a 3DS2 Payment solution for 5-star insurance products,
-              enhancing transaction security and customer trust.
-            </li>
-            <li>
-              Created and implemented a learning plan to upskill internal
-              Angular developers to React, facilitating team adaptability and
-              technological advancement.
-            </li>
-          </ul>
-        </div>
-        <div className="mb-4">
-          <h4 className="mb-2 text-lg font-bold">Stena Group IT</h4>
-          <h3 className="text-lg font-bold">
-            React Native Developer (Contract)
-          </h3>
-          <p> Netherlands | February 2023 - July 2023</p>
-          <ul className="list-disc pl-4">
-            <li>
-              Led the development of a digital travel assistant application
-              using React Native for Stenaline.
-            </li>
-            <li>
-              Developed a robust Backend for Frontend (BFF) using NestJS,
-              implementing RESTful APIs for seamless frontend-backend
-              communication.
-            </li>
-            <li>
-              Served as Security Champion, implementing best practices in
-              application security and conducting regular security audits.
-            </li>
-            <li>
-              Managed deployment and maintenance of the BFF on OpenShift,
-              implementing CI/CD pipelines for automated testing and deployment.
-            </li>
-          </ul>
-        </div>
-        <div className="mb-4">
-          <h4 className="mb-2 text-lg font-bold">Payen</h4>
-          <h3 className="text-lg font-bold">Senior Software Engineer</h3>
-          <p>Guildford, Surrey | July 2019 - April 2020</p>
-          <ul className="list-disc pl-4">
-            <li>
-              Developed complex Angular applications, utilizing Angular Material
-              and Bootstrap 4 for responsive and intuitive user interfaces.
-            </li>
-            <li>
-              Collaborated with UX/UI designers using Figma to create visually
-              appealing and user-friendly application designs.
-            </li>
-          </ul>
-        </div>
+      <div className="space-y-10">
+        {EMPLOYERS.map((employer) => (
+          <div key={employer.company} className="space-y-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-200 pb-2 dark:border-stone-800">
+              <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-50">
+                {employer.company}
+              </h3>
+              {employer.location && (
+                <span className="text-sm text-stone-500 dark:text-stone-400">
+                  {employer.location}
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-6">
+              {employer.roles.map((role) => (
+                <div
+                  key={`${employer.company}-${role.title}`}
+                  className="space-y-2"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h4 className="text-base font-medium text-stone-900 dark:text-stone-100">
+                      {role.title}
+                    </h4>
+                    {role.dates && (
+                      <span className="text-sm text-stone-500 dark:text-stone-400">
+                        {role.dates}
+                      </span>
+                    )}
+                  </div>
+                  {role.summary && (
+                    <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+                      {role.summary}
+                    </p>
+                  )}
+                  <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                    {role.bullets.map((bullet) => (
+                      <li key={bullet}>{bullet}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
-    </>
+    </section>
   );
 };

@@ -10,8 +10,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
-import { ThemeToggle } from "../../components/ThemeToggle";
-import { ChapterProgress } from "../../story/ChapterProgress";
+import { StoryHeader } from "../../story/StoryHeader";
 import { useStory } from "../../story/StoryContext";
 import { StoryLink } from "../../story/StoryLink";
 import { CHAPTERS } from "../../story/chapters";
@@ -229,77 +228,7 @@ export const SiteMap = () => {
         "--u": "calc(var(--u1) * var(--k))",
       })}
     >
-      <header className="absolute inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-[var(--line)] px-4 md:gap-6 md:px-8">
-        <Link
-          to="/"
-          className="whitespace-nowrap text-sm font-medium md:text-base"
-        >
-          Tawanda Kanyangarara
-        </Link>
-        <span
-          className={`${LABEL} hidden whitespace-nowrap text-[var(--mute)] 2xl:inline`}
-        >
-          Site plan, 1:500
-        </span>
-        <ChapterProgress current="map" className="hidden lg:block" />
-
-        <div
-          role="radiogroup"
-          aria-label="View"
-          className="ml-auto flex rounded-full border border-[var(--line)] p-0.5"
-        >
-          {[
-            { label: "Plan", value: false },
-            { label: "Model", value: true },
-          ].map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              role="radio"
-              aria-checked={tilted === option.value}
-              onClick={() => {
-                introDone.current = true;
-                setTilted(option.value);
-              }}
-              className={`${LABEL} rounded-full px-3 py-1.5 transition-colors ${
-                tilted === option.value
-                  ? "bg-[var(--ink)] text-[var(--paper)]"
-                  : "text-[var(--mute)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
-        <label className="hidden items-center gap-3 sm:flex">
-          <span className={`${LABEL} text-[var(--mute)]`}>Sun</span>
-          <input
-            type="range"
-            min={FIRST_HOUR}
-            max={LAST_HOUR}
-            step={0.25}
-            value={hour}
-            onChange={(event) => setHour(Number(event.target.value))}
-            aria-label={`Time of day, ${formatHour(hour)}`}
-            className="h-1 w-24 cursor-pointer accent-[var(--accent)] md:w-36"
-          />
-          <output className={`${LABEL} w-11 tabular-nums`}>
-            {formatHour(hour)}
-          </output>
-        </label>
-
-        <Link
-          to="/s"
-          className={`${LABEL} hidden whitespace-nowrap text-[var(--mute)] hover:text-[var(--ink)] md:inline`}
-        >
-          <span className="hidden xl:inline">Skip to the </span>CV
-        </Link>
-
-        <span className="[&_button:hover]:bg-[var(--line)] [&_button]:text-[var(--mute)]">
-          <ThemeToggle />
-        </span>
-      </header>
+      <StoryHeader chapter="map" tone="map" navLabel="Site map" />
 
       <section
         aria-labelledby="epilogue-title"
@@ -421,6 +350,61 @@ export const SiteMap = () => {
         <p className={`${LABEL} text-[var(--mute)]`}>
           {tilted ? "Drag to turn. Pick a building." : "Pick a building."}
         </p>
+      </div>
+
+      <div
+        data-ui
+        className={`absolute bottom-16 right-4 z-20 flex items-center gap-4 transition-opacity duration-300 lg:bottom-6 lg:right-8 ${
+          open
+            ? "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"
+            : "opacity-100"
+        }`}
+      >
+        <div
+          role="radiogroup"
+          aria-label="View"
+          className="bg-[var(--paper)]/85 flex rounded-full border border-[var(--line)] p-0.5 backdrop-blur-sm"
+        >
+          {[
+            { label: "Plan", value: false },
+            { label: "Model", value: true },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              role="radio"
+              aria-checked={tilted === option.value}
+              onClick={() => {
+                introDone.current = true;
+                setTilted(option.value);
+              }}
+              className={`${LABEL} rounded-full px-3 py-1.5 transition-colors ${
+                tilted === option.value
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "text-[var(--mute)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="bg-[var(--paper)]/85 hidden items-center gap-3 rounded-full border border-[var(--line)] px-3.5 py-1.5 backdrop-blur-sm sm:flex">
+          <span className={`${LABEL} text-[var(--mute)]`}>Sun</span>
+          <input
+            type="range"
+            min={FIRST_HOUR}
+            max={LAST_HOUR}
+            step={0.25}
+            value={hour}
+            onChange={(event) => setHour(Number(event.target.value))}
+            aria-label={`Time of day, ${formatHour(hour)}`}
+            className="h-1 w-24 cursor-pointer accent-[var(--accent)] md:w-32"
+          />
+          <output className={`${LABEL} w-11 tabular-nums`}>
+            {formatHour(hour)}
+          </output>
+        </label>
       </div>
 
       <aside
