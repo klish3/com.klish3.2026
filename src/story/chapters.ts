@@ -20,10 +20,10 @@ export const CHAPTERS: Record<ChapterId, Chapter> = {
     id: "mind",
     path: "/",
     kicker: "Chapter one",
-    title: "Mind",
-    step: "1 · Mind",
+    title: "Thinking",
+    step: "1 · Thinking",
     next: "journey",
-    tab: "Mind",
+    tab: "Thinking",
     veil: "bg-[#b7c0c8] text-neutral-900 dark:bg-[#0a0d11] dark:text-white",
   },
   journey: {
@@ -39,17 +39,26 @@ export const CHAPTERS: Record<ChapterId, Chapter> = {
   map: {
     id: "map",
     path: "/map",
-    kicker: "",
-    title: "Epilogue",
-    step: "Epilogue",
+    kicker: "Chapter three",
+    title: "Site Map",
+    step: "3 · Site Map",
     next: null,
-    tab: "Epilogue",
+    tab: "Site Map",
     veil: "bg-[#e6e3db] text-[#22231f] dark:bg-[#111210] dark:text-[#e9e6df]",
   },
 };
 
 export const ORDER: ReadonlyArray<ChapterId> = ["mind", "journey", "map"];
 
-export const chapterForPath = (path: string): Chapter | null =>
-  ORDER.map((id) => CHAPTERS[id]).find((chapter) => chapter.path === path) ??
-  null;
+export const chapterForPath = (path: string): Chapter | null => {
+  if (path === "/" || path === "/library" || path.startsWith("/library/")) {
+    return CHAPTERS.mind;
+  }
+  if (path === "/walk" || path.startsWith("/walk/")) {
+    return CHAPTERS.journey;
+  }
+  if (path === "/map" || path.startsWith("/map/")) {
+    return CHAPTERS.map;
+  }
+  return null;
+};

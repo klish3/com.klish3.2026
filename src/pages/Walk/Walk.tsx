@@ -7,17 +7,16 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "@fontsource/bebas-neue";
-import { ThemeToggle } from "../../components/ThemeToggle";
 import { ChapterHandOff } from "../../story/ChapterHandOff";
 import { focusHandOff } from "../../story/focusHandOff";
-import { ChapterProgress } from "../../story/ChapterProgress";
 import { PlainChapter } from "../../story/PlainChapter";
+import { StoryHeader } from "../../story/StoryHeader";
 import { useStory } from "../../story/StoryContext";
 import { StoryLink } from "../../story/StoryLink";
 import { COPY } from "../../story/copy";
@@ -42,6 +41,32 @@ const prefersReducedMotion = (): boolean =>
 
 const isNight = (): boolean =>
   document.documentElement.classList.contains("dark");
+
+const resolveWalkStage = (
+  stage: string | undefined,
+  count: number,
+): number | null => {
+  if (!stage) return null;
+  if (stage === "end") return count;
+  const byId = SHEETS.findIndex((sheet) => sheet.id === stage);
+  if (byId >= 0) return byId;
+  if (/^\d+$/.test(stage)) {
+    const index = Number(stage) - 1;
+    if (index >= 0 && index < count) return index;
+  }
+  return null;
+};
+
+const walkStagePath = (
+  active: number,
+  intro: boolean,
+  count: number,
+): string => {
+  if (intro && active === 0) return "/walk";
+  if (active >= count) return "/walk/end";
+  const sheet = SHEETS[active];
+  return sheet ? `/walk/${sheet.id}` : "/walk";
+};
 
 /** Shown instead of the scene when WebGL is unavailable. */
 const PlainList = () => (
@@ -83,27 +108,35 @@ const PlainList = () => (
  * Page scroll moves the camera; clicking a sheet picks it up.
  */
 export const Walk = () => {
+  const { stage } = useParams<{ stage?: string }>();
+  const navigate = useNavigate();
+  const count = SHEETS.length;
+  const initialIndex = resolveWalkStage(stage, count);
+
   const trackRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLSpanElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Engine | null>(null);
-  const targetRef = useRef(0);
+  const targetRef = useRef(initialIndex ?? 0);
   const hoverRef = useRef(-1);
   const drag = useRef({ active: false, y: 0, moved: 0 });
+  const syncedStageRef = useRef<string | undefined>(stage);
+  const mountedRef = useRef(false);
 
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(initialIndex ?? 0);
   const [hover, setHover] = useState(-1);
   const [open, setOpen] = useState<number | null>(null);
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(
+    initialIndex !== null && initialIndex < count ? initialIndex : 0,
+  );
   const [listOpen, setListOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reduced, setReduced] = useState(prefersReducedMotion);
   /** The chapter's title card, shown over the opening until the walk starts. */
-  const [intro, setIntro] = useState(true);
-  const introRef = useRef(true);
-  const count = SHEETS.length;
+  const [intro, setIntro] = useState(initialIndex === null);
+  const introRef = useRef(initialIndex === null);
   const { go, markReady, revealed } = useStory();
   const revealedRef = useRef(revealed);
 
@@ -187,6 +220,42 @@ export const Walk = () => {
     reduced,
     onTarget,
   });
+
+  // Jump straight to a deep-linked stage after ScrollRestoration settles.
+  const initialIndexRef = useRef(initialIndex);
+  useEffect(() => {
+    if (initialIndexRef.current !== null) {
+      scrollToIndex(initialIndexRef.current, true);
+    }
+  }, [scrollToIndex]);
+
+  // Respond when the route stage changes externally (e.g. direct link or Back/Forward).
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    if (stage === syncedStageRef.current) return;
+    syncedStageRef.current = stage;
+    const next = resolveWalkStage(stage, count);
+    setOpen(null);
+    if (next === null) {
+      scrollToIndex(0);
+    } else {
+      endIntro();
+      scrollToIndex(next);
+    }
+  }, [count, endIntro, scrollToIndex, stage]);
+
+  // Keep the URL in sync with the active stage so any point can be shared directly.
+  useEffect(() => {
+    const nextPath = walkStagePath(active, intro, count);
+    const nextStage =
+      nextPath === "/walk" ? undefined : nextPath.slice("/walk/".length);
+    if (nextStage === syncedStageRef.current) return;
+    syncedStageRef.current = nextStage;
+    navigate(nextPath, { replace: true });
+  }, [active, count, intro, navigate]);
 
   // Tell the engine which part of the page a picked-up sheet should cover.
   useLayoutEffect(() => {
@@ -415,40 +484,12 @@ export const Walk = () => {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/55 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
 
-        <header className="absolute inset-x-0 top-0 flex items-center justify-between p-5 md:p-8">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/"
-              data-ui
-              className="text-sm font-bold tracking-tight hover:opacity-80"
-            >
-              Tawanda Kanyangarara
-            </Link>
-            <ChapterProgress current="journey" className="hidden md:block" />
-          </div>
-          <nav
-            data-ui
-            aria-label="Walk"
-            className="flex items-center gap-1 sm:gap-3"
-          >
-            <button
-              type="button"
-              onClick={() => setListOpen(true)}
-              className={`${LABEL} rounded-full px-3 py-2 text-white/80 hover:bg-white/15 hover:text-white`}
-            >
-              Index
-            </button>
-            <Link
-              to="/s"
-              className={`${LABEL} rounded-full px-3 py-2 text-white/80 hover:bg-white/15 hover:text-white`}
-            >
-              <span className="hidden sm:inline">Skip to the </span>CV
-            </Link>
-            <span className="[&_button:hover]:bg-white/15 [&_button]:text-white/80">
-              <ThemeToggle />
-            </span>
-          </nav>
-        </header>
+        <StoryHeader
+          chapter="journey"
+          tone="dark"
+          navLabel="Walk"
+          onIndex={() => setListOpen(true)}
+        />
 
         <div
           aria-live="polite"
@@ -682,7 +723,7 @@ export const Walk = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Index of sheets"
-            className="absolute inset-0 overflow-y-auto bg-black/85 p-5 backdrop-blur-sm md:p-8"
+            className="absolute inset-0 z-40 overflow-y-auto bg-black/85 p-5 backdrop-blur-sm md:p-8"
           >
             <div className="mx-auto max-w-3xl">
               <div className="flex items-center justify-between">

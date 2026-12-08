@@ -1,34 +1,47 @@
-"use client";
-
 export const Header = () => {
   return (
-    <>
-      <h1 className="mb-4 text-3xl font-extrabold text-gray-900 dark:text-white md:text-5xl lg:text-6xl">
-        Tawanda Kanyangarara
-        <span className="bg-gradient-to-r from-sky-400 to-emerald-600 bg-clip-text text-transparent">
-          Technical Lead
-        </span>
-        Web
-        <span className="text-blue-600 dark:text-blue-500">Front End</span>
-      </h1>
-
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="mb-3">
-          <p>
-            Guildford, Surrey, UK <br /> klish3@gmail.com
-          </p>
-        </div>
-        <div className="mb-3 text-right">
-          <p>
-            <a href="https://www.linkedin.com/in/tawandakli">
-              linkedin.com/tawandakli
-            </a>
-          </p>
-          <p>
-            <a href="https://www.github.com/klish3">github.com/klish3</a>
-          </p>
-        </div>
+    <header className="space-y-4 border-b border-stone-200 pb-8 dark:border-stone-800">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-50 sm:text-4xl">
+          Tawanda Kanyangarara
+        </h1>
+        <p className="text-base font-medium text-stone-700 dark:text-stone-300">
+          Technical Lead, Digital Claims · esure Group (Ageas UK)
+        </p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">
+          React · TypeScript · NestJS · Java · AWS · Micro-Front-Ends ·
+          Front-End Guild Lead · AI-Assisted Engineering
+        </p>
       </div>
-    </>
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-600 dark:text-stone-400">
+        <span>Guildford, Surrey, UK</span>
+        <span aria-hidden="true">·</span>
+        <a
+          href="mailto:klish3@gmail.com"
+          className="underline decoration-stone-300 underline-offset-4 transition-colors hover:text-stone-900 dark:decoration-stone-700 dark:hover:text-stone-100"
+        >
+          klish3@gmail.com
+        </a>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://www.linkedin.com/in/tawandakli"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-stone-300 underline-offset-4 transition-colors hover:text-stone-900 dark:decoration-stone-700 dark:hover:text-stone-100"
+        >
+          linkedin.com/in/tawandakli
+        </a>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://www.github.com/klish3"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-stone-300 underline-offset-4 transition-colors hover:text-stone-900 dark:decoration-stone-700 dark:hover:text-stone-100"
+        >
+          github.com/klish3
+        </a>
+      </div>
+    </header>
   );
 };

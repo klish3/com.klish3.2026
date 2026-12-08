@@ -37,13 +37,18 @@ const router = createBrowserRouter([
         element: <StoryShell />,
         children: [
           { path: "/", element: <LibraryRoute /> },
-          { path: "/walk", element: <WalkRoute /> },
-          { path: "/map", element: <SiteMapRoute /> },
+          { path: "/library/:stage", element: <LibraryRoute /> },
+          { path: "/walk/:stage?", element: <WalkRoute /> },
+          { path: "/map/:section?", element: <SiteMapRoute /> },
         ],
       },
       {
         path: "/library",
         element: <Navigate to="/" replace />,
+      },
+      {
+        path: "/s",
+        element: <Navigate to="/resume" replace />,
       },
       {
         element: (
@@ -57,7 +62,7 @@ const router = createBrowserRouter([
           { path: "/k", element: <Pheonix /> },
           { path: "/l", element: <ComingSoon /> },
           { path: "/i", element: <TimeLineKli /> },
-          { path: "/s", element: <Landing /> },
+          { path: "/resume", element: <Landing /> },
           { path: "/hacks", element: <Hacks /> },
           { path: "/scribbles", element: <Scribbles /> },
           { path: "/scribbles/:slug", element: <ScribblePost /> },

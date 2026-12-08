@@ -7,17 +7,16 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "@fontsource/bebas-neue";
-import { ThemeToggle } from "../../components/ThemeToggle";
 import { ChapterHandOff } from "../../story/ChapterHandOff";
 import { focusHandOff } from "../../story/focusHandOff";
-import { ChapterProgress } from "../../story/ChapterProgress";
 import { PlainChapter } from "../../story/PlainChapter";
+import { StoryHeader } from "../../story/StoryHeader";
 import { useStory } from "../../story/StoryContext";
 import { StoryLink } from "../../story/StoryLink";
 import { COPY } from "../../story/copy";
@@ -40,7 +39,6 @@ const SERIF = "font-['Newsreader_Variable',Georgia,serif]";
 const LABEL = `${MONO} text-[11px] uppercase tracking-[0.18em]`;
 const INK = "text-neutral-900 dark:text-white";
 const SOFT = "text-neutral-900/65 dark:text-white/65";
-const CHIP = `${LABEL} rounded-full px-3 py-2 text-neutral-900/80 hover:bg-neutral-900/10 hover:text-neutral-900 dark:text-white/80 dark:hover:bg-white/15 dark:hover:text-white`;
 const OUTLINE = `${LABEL} rounded-full border border-neutral-900/40 px-4 py-2 hover:bg-neutral-900 hover:text-white dark:border-white/40 dark:hover:bg-white dark:hover:text-black`;
 const SOLID = `${LABEL} rounded-full bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700 dark:bg-white dark:text-black dark:hover:bg-white/80`;
 const ROUND = `${MONO} flex h-10 w-10 items-center justify-center rounded-full border border-neutral-900/40 text-base hover:bg-neutral-900 hover:text-white disabled:pointer-events-none disabled:opacity-30 dark:border-white/40 dark:hover:bg-white dark:hover:text-black`;
@@ -58,6 +56,30 @@ const prefersReducedMotion = (): boolean =>
 
 const isDark = (): boolean =>
   document.documentElement.classList.contains("dark");
+
+const resolveLibraryStage = (
+  stage: string | undefined,
+  count: number,
+): { active: number; target: number } | null => {
+  if (!stage) return null;
+  if (stage === "end") return { active: count, target: outroStop(count) };
+  const bySlug = BOOKS.findIndex((book) => book.slug === stage);
+  if (bySlug >= 0) return { active: bySlug, target: stopFor(bySlug, 0) };
+  if (/^\d+$/.test(stage)) {
+    const index = Number(stage) - 1;
+    if (index >= 0 && index < count) {
+      return { active: index, target: stopFor(index, 0) };
+    }
+  }
+  return null;
+};
+
+const libraryStagePath = (active: number, count: number): string => {
+  if (active < 0) return "/";
+  if (active >= count) return "/library/end";
+  const book = BOOKS[active];
+  return book ? `/library/${book.slug}` : "/";
+};
 
 const TONE = { soft: SOFT, solid: SOLID, outline: OUTLINE };
 
@@ -103,28 +125,38 @@ const PlainList = () => (
  * it up.
  */
 export const Library = () => {
+  const { stage } = useParams<{ stage?: string }>();
+  const navigate = useNavigate();
+  const count = BOOKS.length;
+  const initial = resolveLibraryStage(stage, count);
+
   const trackRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Engine | null>(null);
-  const targetRef = useRef(INTRO);
+  const targetRef = useRef(initial ? initial.target : INTRO);
   const hoverRef = useRef(-1);
   const heldRef = useRef(0);
   const drag = useRef({ active: false, y: 0, moved: 0 });
   const leaf = useRef({ active: false, x: 0, from: 0, moved: 0 });
+  const syncedStageRef = useRef<string | undefined>(stage);
+  const mountedRef = useRef(false);
 
-  const [active, setActive] = useState(-1);
+  const [active, setActive] = useState(initial ? initial.active : -1);
   const [spread, setSpread] = useState(0);
   const [hover, setHover] = useState(-1);
   const [open, setOpen] = useState<number | null>(null);
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(
+    initial && initial.active >= 0 && initial.active < count
+      ? initial.active
+      : 0,
+  );
   const [held, setHeld] = useState(0);
   const [listOpen, setListOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reduced, setReduced] = useState(prefersReducedMotion);
-  const count = BOOKS.length;
   const { markReady, revealed } = useStory();
   const revealedRef = useRef(revealed);
 
@@ -193,6 +225,37 @@ export const Library = () => {
     reduced,
     onTarget,
   });
+
+  // Jump straight to a deep-linked book after ScrollRestoration settles.
+  const initialTargetRef = useRef(initial ? initial.target : null);
+  useEffect(() => {
+    if (initialTargetRef.current !== null) {
+      scrollToValue(initialTargetRef.current, true);
+    }
+  }, [scrollToValue]);
+
+  // Respond when the route stage changes externally (e.g. direct link or Back/Forward).
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    if (stage === syncedStageRef.current) return;
+    syncedStageRef.current = stage;
+    const next = resolveLibraryStage(stage, count);
+    setOpen(null);
+    scrollToValue(next ? next.target : INTRO);
+  }, [count, scrollToValue, stage]);
+
+  // Keep the URL in sync with the active book so any point can be shared directly.
+  useEffect(() => {
+    const nextPath = libraryStagePath(active, count);
+    const nextStage =
+      nextPath === "/" ? undefined : nextPath.slice("/library/".length);
+    if (nextStage === syncedStageRef.current) return;
+    syncedStageRef.current = nextStage;
+    navigate(nextPath, { replace: true });
+  }, [active, count, navigate]);
 
   // Tell the engine which part of the page a picked-up book should fill.
   useLayoutEffect(() => {
@@ -527,44 +590,18 @@ export const Library = () => {
         <div ref={hostRef} aria-hidden="true" className="absolute inset-0" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#dfe4e8]/85 via-[#dfe4e8]/35 to-transparent dark:from-black/75 dark:via-black/30" />
 
-        <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-5 md:p-8">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/"
-              data-ui
-              onClick={(event) => {
-                // Already here: the name goes back to the start of the chapter.
-                event.preventDefault();
-                putBack();
-                scrollToValue(INTRO);
-              }}
-              className="text-sm font-bold tracking-tight hover:opacity-80"
-            >
-              Tawanda Kanyangarara
-            </Link>
-            <ChapterProgress current="mind" className="hidden md:block" />
-          </div>
-          <nav
-            data-ui
-            aria-label="Library"
-            className="flex items-center gap-1 sm:gap-3"
-          >
-            <button
-              type="button"
-              onClick={() => setListOpen(true)}
-              className={CHIP}
-            >
-              Index
-            </button>
-            <Link to="/scribbles" className={`${CHIP} hidden sm:inline`}>
-              Scribbles
-            </Link>
-            <Link to="/s" className={CHIP}>
-              <span className="hidden sm:inline">Skip to the </span>CV
-            </Link>
-            <ThemeToggle />
-          </nav>
-        </header>
+        <StoryHeader
+          chapter="mind"
+          tone="adaptive"
+          navLabel="Library"
+          onBrandClick={(event) => {
+            // Already here: the name goes back to the start of the chapter.
+            event.preventDefault();
+            putBack();
+            scrollToValue(INTRO);
+          }}
+          onIndex={() => setListOpen(true)}
+        />
 
         <div
           aria-live="polite"
@@ -838,7 +875,7 @@ export const Library = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Index of books"
-            className="absolute inset-0 z-20 overflow-y-auto bg-[#dfe4e8]/95 p-5 backdrop-blur-sm dark:bg-black/85 md:p-8"
+            className="absolute inset-0 z-40 overflow-y-auto bg-[#dfe4e8]/95 p-5 backdrop-blur-sm dark:bg-black/85 md:p-8"
           >
             <div className="mx-auto max-w-3xl">
               <div className="flex items-center justify-between">

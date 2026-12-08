@@ -1,25 +1,26 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import "@fontsource-variable/jetbrains-mono";
+import { LABEL } from "../../story/styles";
 import { ThemeToggle } from "../ThemeToggle";
+import { Backpack } from "lucide-react";
 
-const LINK = "transition-colors hover:text-stone-900 dark:hover:text-stone-100";
+const ITEMS = [
+  { to: "/", label: "Story" },
+  { to: "/map", label: "Map" },
+] as const;
 
 export const Nav = () => {
-  return (
-    <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-stone-500 dark:text-stone-400 sm:gap-x-6">
-      <Link to="/" className={LINK}>
-        Story
-      </Link>
-      <Link to="/map" className={LINK}>
-        Map
-      </Link>
-      <Link to="/scribbles" className={LINK}>
-        Scribbles
-      </Link>
-      <Link to="/vibes" className={LINK}>
-        Vibes
-      </Link>
+  const { pathname } = useLocation();
 
-      <ThemeToggle />
+  return (
+    <nav
+      aria-label="Primary"
+      className="flex flex-wrap items-center justify-end gap-1 sm:gap-2"
+    >
+     
+      <Backpack onClick={() => window.history.back()}/>
+
+   
     </nav>
   );
 };

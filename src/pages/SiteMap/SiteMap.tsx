@@ -6,12 +6,11 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
-import { ThemeToggle } from "../../components/ThemeToggle";
-import { ChapterProgress } from "../../story/ChapterProgress";
+import { StoryHeader } from "../../story/StoryHeader";
 import { useStory } from "../../story/StoryContext";
 import { StoryLink } from "../../story/StoryLink";
 import { CHAPTERS } from "../../story/chapters";
@@ -47,6 +46,17 @@ const prefersReducedMotion = (): boolean =>
 const isDark = (): boolean =>
   document.documentElement.classList.contains("dark");
 
+const resolveMapSection = (sectionId: string | undefined): number => {
+  if (!sectionId) return -1;
+  const byId = SECTIONS.findIndex((item) => item.id === sectionId);
+  if (byId >= 0) return byId;
+  if (/^\d+$/.test(sectionId)) {
+    const index = Number(sectionId) - 1;
+    if (index >= 0 && index < SECTIONS.length) return index;
+  }
+  return -1;
+};
+
 interface Drag {
   pointer: number;
   x: number;
@@ -55,12 +65,18 @@ interface Drag {
 }
 
 export const SiteMap = () => {
+  const { section: sectionParam } = useParams<{ section?: string }>();
+  const navigate = useNavigate();
+  const initialSelected = resolveMapSection(sectionParam);
+
   const root = useRef<HTMLElement>(null);
-  const [tilted, setTilted] = useState(false);
+  const [tilted, setTilted] = useState(initialSelected >= 0);
   const [hour, setHour] = useState(16.5);
   const [hovered, setHovered] = useState(-1);
-  const [selected, setSelected] = useState(-1);
-  const [shown, setShown] = useState(0);
+  const [selected, setSelected] = useState(initialSelected);
+  const [shown, setShown] = useState(
+    initialSelected >= 0 ? initialSelected : 0,
+  );
   const [dark, setDark] = useState(isDark);
   const [reduced, setReduced] = useState(prefersReducedMotion);
   const [turning, setTurning] = useState(false);
@@ -68,7 +84,9 @@ export const SiteMap = () => {
   const motion = useSceneMotion(root, reduced);
   const drag = useRef<Drag | null>(null);
   const swallowClick = useRef(false);
-  const introDone = useRef(false);
+  const introDone = useRef(initialSelected >= 0);
+  const syncedSectionRef = useRef<string | undefined>(sectionParam);
+  const mountedRef = useRef(false);
   const { markReady, revealed, viaStory } = useStory();
   // Which chapters were read through, for the marks beside their sections.
   const [finished] = useState(() =>
@@ -114,6 +132,29 @@ export const SiteMap = () => {
   useEffect(() => {
     motion.setTilted(tilted);
   }, [motion, tilted]);
+
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    if (sectionParam === syncedSectionRef.current) return;
+    syncedSectionRef.current = sectionParam;
+    const next = resolveMapSection(sectionParam);
+    setSelected(next);
+    if (next >= 0) {
+      setShown(next);
+      introDone.current = true;
+      setTilted(true);
+    }
+  }, [sectionParam]);
+
+  useEffect(() => {
+    const nextSection = selected >= 0 ? SECTIONS[selected]?.id : undefined;
+    if (nextSection === syncedSectionRef.current) return;
+    syncedSectionRef.current = nextSection;
+    navigate(nextSection ? `/map/${nextSection}` : "/map", { replace: true });
+  }, [navigate, selected]);
 
   const pick = useCallback((index: number): void => {
     if (swallowClick.current) {
@@ -229,77 +270,7 @@ export const SiteMap = () => {
         "--u": "calc(var(--u1) * var(--k))",
       })}
     >
-      <header className="absolute inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-[var(--line)] px-4 md:gap-6 md:px-8">
-        <Link
-          to="/"
-          className="whitespace-nowrap text-sm font-medium md:text-base"
-        >
-          Tawanda Kanyangarara
-        </Link>
-        <span
-          className={`${LABEL} hidden whitespace-nowrap text-[var(--mute)] 2xl:inline`}
-        >
-          Site plan, 1:500
-        </span>
-        <ChapterProgress current="map" className="hidden lg:block" />
-
-        <div
-          role="radiogroup"
-          aria-label="View"
-          className="ml-auto flex rounded-full border border-[var(--line)] p-0.5"
-        >
-          {[
-            { label: "Plan", value: false },
-            { label: "Model", value: true },
-          ].map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              role="radio"
-              aria-checked={tilted === option.value}
-              onClick={() => {
-                introDone.current = true;
-                setTilted(option.value);
-              }}
-              className={`${LABEL} rounded-full px-3 py-1.5 transition-colors ${
-                tilted === option.value
-                  ? "bg-[var(--ink)] text-[var(--paper)]"
-                  : "text-[var(--mute)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
-        <label className="hidden items-center gap-3 sm:flex">
-          <span className={`${LABEL} text-[var(--mute)]`}>Sun</span>
-          <input
-            type="range"
-            min={FIRST_HOUR}
-            max={LAST_HOUR}
-            step={0.25}
-            value={hour}
-            onChange={(event) => setHour(Number(event.target.value))}
-            aria-label={`Time of day, ${formatHour(hour)}`}
-            className="h-1 w-24 cursor-pointer accent-[var(--accent)] md:w-36"
-          />
-          <output className={`${LABEL} w-11 tabular-nums`}>
-            {formatHour(hour)}
-          </output>
-        </label>
-
-        <Link
-          to="/s"
-          className={`${LABEL} hidden whitespace-nowrap text-[var(--mute)] hover:text-[var(--ink)] md:inline`}
-        >
-          <span className="hidden xl:inline">Skip to the </span>CV
-        </Link>
-
-        <span className="[&_button:hover]:bg-[var(--line)] [&_button]:text-[var(--mute)]">
-          <ThemeToggle />
-        </span>
-      </header>
+      <StoryHeader chapter="map" tone="map" navLabel="Site map" />
 
       <section
         aria-labelledby="epilogue-title"
@@ -423,6 +394,61 @@ export const SiteMap = () => {
         </p>
       </div>
 
+      <div
+        data-ui
+        className={`absolute bottom-16 right-4 z-20 flex items-center gap-4 transition-opacity duration-300 lg:bottom-6 lg:right-8 ${
+          open
+            ? "pointer-events-none opacity-0 lg:pointer-events-auto lg:opacity-100"
+            : "opacity-100"
+        }`}
+      >
+        <div
+          role="radiogroup"
+          aria-label="View"
+          className="bg-[var(--paper)]/85 flex rounded-full border border-[var(--line)] p-0.5 backdrop-blur-sm"
+        >
+          {[
+            { label: "Plan", value: false },
+            { label: "Model", value: true },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              role="radio"
+              aria-checked={tilted === option.value}
+              onClick={() => {
+                introDone.current = true;
+                setTilted(option.value);
+              }}
+              className={`${LABEL} rounded-full px-3 py-1.5 transition-colors ${
+                tilted === option.value
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "text-[var(--mute)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="bg-[var(--paper)]/85 hidden items-center gap-3 rounded-full border border-[var(--line)] px-3.5 py-1.5 backdrop-blur-sm sm:flex">
+          <span className={`${LABEL} text-[var(--mute)]`}>Sun</span>
+          <input
+            type="range"
+            min={FIRST_HOUR}
+            max={LAST_HOUR}
+            step={0.25}
+            value={hour}
+            onChange={(event) => setHour(Number(event.target.value))}
+            aria-label={`Time of day, ${formatHour(hour)}`}
+            className="h-1 w-24 cursor-pointer accent-[var(--accent)] md:w-32"
+          />
+          <output className={`${LABEL} w-11 tabular-nums`}>
+            {formatHour(hour)}
+          </output>
+        </label>
+      </div>
+
       <aside
         aria-label="Section details"
         inert={!open}
@@ -469,14 +495,14 @@ export const SiteMap = () => {
           CHAPTERS[section.chapter.id].path === section.route ? (
             <StoryLink
               to={section.chapter.id}
-              className={`${LABEL} mr-auto bg-[var(--ink)] px-4 py-3 text-[var(--paper)] transition-opacity hover:opacity-85`}
+              className={`${LABEL} mr-auto rounded-full bg-[var(--ink)] px-4 py-2.5 text-[var(--paper)] transition-opacity hover:opacity-85`}
             >
               {section.chapter.again}
             </StoryLink>
           ) : (
             <Link
               to={section.route}
-              className={`${LABEL} mr-auto bg-[var(--ink)] px-4 py-3 text-[var(--paper)] transition-opacity hover:opacity-85`}
+              className={`${LABEL} mr-auto rounded-full bg-[var(--ink)] px-4 py-2.5 text-[var(--paper)] transition-opacity hover:opacity-85`}
             >
               Open {section.title}
             </Link>

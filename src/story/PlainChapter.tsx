@@ -1,10 +1,10 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { ChapterHandOff, type HandOffTone } from "./ChapterHandOff";
 import { ChapterProgress } from "./ChapterProgress";
 import { useStory } from "./StoryContext";
 import type { ChapterId } from "./chapters";
-import { COPY } from "./copy";
 import { LABEL, SANS } from "./styles";
 
 interface PlainChapterProps {
@@ -50,13 +50,22 @@ export const PlainChapter = ({
         Skip to the list
       </a>
       <header className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
-        <Link to="/" className="text-sm font-bold">
+        <Link
+          to="/"
+          className="text-sm font-bold tracking-tight transition-opacity hover:opacity-80"
+        >
           Tawanda Kanyangarara
         </Link>
         <ChapterProgress current={chapter} />
-        <Link to="/s" className={`${LABEL} ${tone.soft} hover:underline`}>
-          {COPY.skipToCv}
-        </Link>
+        <nav aria-label="Chapter" className="flex items-center gap-1 sm:gap-2">
+          <Link
+            to="/resume"
+            className={`${LABEL} whitespace-nowrap rounded-full px-3 py-2 ${tone.soft} transition-opacity hover:opacity-100`}
+          >
+            Resume
+          </Link>
+          <ThemeToggle />
+        </nav>
       </header>
       <div className="mx-auto mt-10 max-w-3xl">
         <p className={`${LABEL} ${tone.soft}`}>{kicker}</p>
