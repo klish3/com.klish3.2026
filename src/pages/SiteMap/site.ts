@@ -72,12 +72,13 @@ const arcadePosts: ReadonlyArray<Part> = [38, 53, 68, 83, 98, 113].map(
 
 export const SECTIONS: ReadonlyArray<Section> = [
   {
-    id: "cv",
+    id: "resume",
     number: "01",
-    title: "CV",
+    title: "Resume",
     kind: "Office block",
     route: "/resume",
-    blurb: "Summary, experience, education and skills, set out as a CV.",
+    blurb:
+      "Technical Lead, Digital Claims at esure Group (Ageas UK): summary, experience, skills and education.",
     parts: [
       { x: 18, y: 24, w: 30, d: 22, h: 5, material: "stone", windows: "door" },
       {
@@ -94,13 +95,14 @@ export const SECTIONS: ReadonlyArray<Section> = [
     tag: [31, 35, 33],
   },
   {
-    id: "walk",
+    id: "journey",
     number: "02",
-    title: "Walk",
+    title: "Journey",
     kind: "Arcade",
     route: "/walk",
-    blurb: "Chapter two: a walk along a pavement, past ten sheets of work.",
-    chapter: { id: "journey", mark: "Walked", again: "Walk it again" },
+    blurb:
+      "Chapter two: a walk past ten sheets of work across esure, Stena Group IT, Payen and Absa.",
+    chapter: { id: "journey", mark: "Walked", again: "Walk chapter two again" },
     parts: [
       { x: 34, y: 86, w: 84, d: 0.9, h: 4, material: "brick" },
       ...arcadePosts,
@@ -116,7 +118,7 @@ export const SECTIONS: ReadonlyArray<Section> = [
     route: "/scribbles",
     blurb:
       "Writing on technology, leadership and front-end engineering. Chapter one flew through these as books; here they are as a list.",
-    chapter: { id: "mind", mark: "Read", again: "Fly through the books again" },
+    chapter: { id: "mind", mark: "Read", again: "Read chapter one again" },
     parts: [
       {
         x: 66,

@@ -6,7 +6,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
@@ -46,6 +46,17 @@ const prefersReducedMotion = (): boolean =>
 const isDark = (): boolean =>
   document.documentElement.classList.contains("dark");
 
+const resolveMapSection = (sectionId: string | undefined): number => {
+  if (!sectionId) return -1;
+  const byId = SECTIONS.findIndex((item) => item.id === sectionId);
+  if (byId >= 0) return byId;
+  if (/^\d+$/.test(sectionId)) {
+    const index = Number(sectionId) - 1;
+    if (index >= 0 && index < SECTIONS.length) return index;
+  }
+  return -1;
+};
+
 interface Drag {
   pointer: number;
   x: number;
@@ -54,12 +65,18 @@ interface Drag {
 }
 
 export const SiteMap = () => {
+  const { section: sectionParam } = useParams<{ section?: string }>();
+  const navigate = useNavigate();
+  const initialSelected = resolveMapSection(sectionParam);
+
   const root = useRef<HTMLElement>(null);
-  const [tilted, setTilted] = useState(false);
+  const [tilted, setTilted] = useState(initialSelected >= 0);
   const [hour, setHour] = useState(16.5);
   const [hovered, setHovered] = useState(-1);
-  const [selected, setSelected] = useState(-1);
-  const [shown, setShown] = useState(0);
+  const [selected, setSelected] = useState(initialSelected);
+  const [shown, setShown] = useState(
+    initialSelected >= 0 ? initialSelected : 0,
+  );
   const [dark, setDark] = useState(isDark);
   const [reduced, setReduced] = useState(prefersReducedMotion);
   const [turning, setTurning] = useState(false);
@@ -67,7 +84,9 @@ export const SiteMap = () => {
   const motion = useSceneMotion(root, reduced);
   const drag = useRef<Drag | null>(null);
   const swallowClick = useRef(false);
-  const introDone = useRef(false);
+  const introDone = useRef(initialSelected >= 0);
+  const syncedSectionRef = useRef<string | undefined>(sectionParam);
+  const mountedRef = useRef(false);
   const { markReady, revealed, viaStory } = useStory();
   // Which chapters were read through, for the marks beside their sections.
   const [finished] = useState(() =>
@@ -113,6 +132,29 @@ export const SiteMap = () => {
   useEffect(() => {
     motion.setTilted(tilted);
   }, [motion, tilted]);
+
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    if (sectionParam === syncedSectionRef.current) return;
+    syncedSectionRef.current = sectionParam;
+    const next = resolveMapSection(sectionParam);
+    setSelected(next);
+    if (next >= 0) {
+      setShown(next);
+      introDone.current = true;
+      setTilted(true);
+    }
+  }, [sectionParam]);
+
+  useEffect(() => {
+    const nextSection = selected >= 0 ? SECTIONS[selected]?.id : undefined;
+    if (nextSection === syncedSectionRef.current) return;
+    syncedSectionRef.current = nextSection;
+    navigate(nextSection ? `/map/${nextSection}` : "/map", { replace: true });
+  }, [navigate, selected]);
 
   const pick = useCallback((index: number): void => {
     if (swallowClick.current) {
@@ -453,14 +495,14 @@ export const SiteMap = () => {
           CHAPTERS[section.chapter.id].path === section.route ? (
             <StoryLink
               to={section.chapter.id}
-              className={`${LABEL} mr-auto bg-[var(--ink)] px-4 py-3 text-[var(--paper)] transition-opacity hover:opacity-85`}
+              className={`${LABEL} mr-auto rounded-full bg-[var(--ink)] px-4 py-2.5 text-[var(--paper)] transition-opacity hover:opacity-85`}
             >
               {section.chapter.again}
             </StoryLink>
           ) : (
             <Link
               to={section.route}
-              className={`${LABEL} mr-auto bg-[var(--ink)] px-4 py-3 text-[var(--paper)] transition-opacity hover:opacity-85`}
+              className={`${LABEL} mr-auto rounded-full bg-[var(--ink)] px-4 py-2.5 text-[var(--paper)] transition-opacity hover:opacity-85`}
             >
               Open {section.title}
             </Link>

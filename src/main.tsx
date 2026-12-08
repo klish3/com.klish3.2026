@@ -39,7 +39,7 @@ const router = createBrowserRouter([
           { path: "/", element: <LibraryRoute /> },
           { path: "/library/:stage", element: <LibraryRoute /> },
           { path: "/walk/:stage?", element: <WalkRoute /> },
-          { path: "/map", element: <SiteMapRoute /> },
+          { path: "/map/:section?", element: <SiteMapRoute /> },
         ],
       },
       {
