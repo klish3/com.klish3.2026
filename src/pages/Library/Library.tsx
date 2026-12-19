@@ -41,6 +41,7 @@ const INK = "text-neutral-900 dark:text-white";
 const SOFT = "text-neutral-900/65 dark:text-white/65";
 const OUTLINE = `${LABEL} rounded-full border border-neutral-900/40 px-4 py-2 hover:bg-neutral-900 hover:text-white dark:border-white/40 dark:hover:bg-white dark:hover:text-black`;
 const SOLID = `${LABEL} rounded-full bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700 dark:bg-white dark:text-black dark:hover:bg-white/80`;
+const TEXT_LINK = `${LABEL} whitespace-nowrap underline underline-offset-4 ${SOFT} hover:text-neutral-900 dark:hover:text-white`;
 const ROUND = `${MONO} flex h-10 w-10 items-center justify-center rounded-full border border-neutral-900/40 text-base hover:bg-neutral-900 hover:text-white disabled:pointer-events-none disabled:opacity-30 dark:border-white/40 dark:hover:bg-white dark:hover:text-black`;
 
 /** Pixels of sideways drag that turn one leaf of a held book. */
@@ -649,7 +650,7 @@ export const Library = () => {
                   {current.sub}
                 </p>
               )}
-              <div className="mt-5 flex items-center gap-4">
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
                 <button
                   type="button"
                   data-ui
@@ -659,6 +660,14 @@ export const Library = () => {
                   Pick it up
                   <span aria-hidden="true">↗</span>
                 </button>
+                <Link
+                  data-ui
+                  to={`/scribbles/${current.slug}`}
+                  state={{ from: "story" }}
+                  className={TEXT_LINK}
+                >
+                  Read the post <span aria-hidden="true">→</span>
+                </Link>
                 <ol
                   aria-label={`Spread ${spread + 1} of ${SPREADS}`}
                   className="flex items-center gap-1.5"
@@ -893,7 +902,7 @@ export const Library = () => {
                 {BOOKS.map((book, index) => (
                   <li
                     key={book.slug}
-                    className="border-t border-neutral-900/15 dark:border-white/15"
+                    className="flex items-baseline gap-4 border-t border-neutral-900/15 dark:border-white/15"
                   >
                     <button
                       type="button"
@@ -902,7 +911,7 @@ export const Library = () => {
                         putBack();
                         goToBook(index);
                       }}
-                      className="group flex w-full items-baseline gap-4 py-4 text-left"
+                      className="group flex min-w-0 flex-1 items-baseline gap-4 py-4 text-left"
                     >
                       <span className={`${LABEL} w-8 shrink-0 ${SOFT}`}>
                         {pad(index + 1)}
@@ -914,6 +923,14 @@ export const Library = () => {
                         {book.category}
                       </span>
                     </button>
+                    <Link
+                      to={`/scribbles/${book.slug}`}
+                      state={{ from: "story" }}
+                      aria-label={`Read ${book.title}`}
+                      className={`${TEXT_LINK} shrink-0`}
+                    >
+                      Read <span aria-hidden="true">→</span>
+                    </Link>
                   </li>
                 ))}
                 <li className="border-t border-neutral-900/15 dark:border-white/15">
